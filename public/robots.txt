@@ -1,4 +1,6 @@
 User-agent: *
 Allow: /
+Disallow: /thomas
+Disallow: /models/
 
 Sitemap: https://thijsraaijmakers.me/sitemap-index.xml

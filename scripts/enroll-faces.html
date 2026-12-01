@@ -1,0 +1,545 @@
+<!doctype html>
+<html lang="nl">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <title>MijnGGZ — Lokale Face-Enrollment Tool (Thomas &amp; Thijs)</title>
+    <style>
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        font-family: 'Inter', system-ui, -apple-system, sans-serif;
+        background: #f3f5f7;
+        color: #0f172a;
+        line-height: 1.5;
+      }
+      header {
+        background: #154273;
+        color: #ffffff;
+        padding: 16px 24px;
+        border-bottom: 4px solid #01689b;
+      }
+      header h1 {
+        margin: 0;
+        font-size: 20px;
+      }
+      header p {
+        margin: 4px 0 0;
+        font-size: 13px;
+        opacity: 0.9;
+      }
+      main {
+        max-width: 980px;
+        margin: 24px auto;
+        padding: 0 16px 48px;
+      }
+      .status-banner {
+        padding: 12px 16px;
+        border-radius: 5px;
+        background: #e0f2fe;
+        border: 1px solid #7dd3fc;
+        color: #154273;
+        font-weight: 600;
+        margin-bottom: 20px;
+        font-size: 14px;
+      }
+      .grid {
+        display: grid;
+        grid-template-columns: repeat(auto-fit, minmax(360px, 1fr));
+        gap: 20px;
+        margin-bottom: 24px;
+      }
+      .card {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-top: 4px solid #154273;
+        border-radius: 5px;
+        padding: 18px;
+      }
+      .card h2 {
+        margin: 0 0 6px;
+        font-size: 18px;
+        color: #154273;
+      }
+      .card p {
+        margin: 0 0 14px;
+        font-size: 13.5px;
+        color: #475569;
+      }
+      .upload-label {
+        display: inline-block;
+        padding: 10px 16px;
+        background: #154273;
+        color: #ffffff;
+        font-weight: 700;
+        font-size: 14px;
+        border-radius: 4px;
+        cursor: pointer;
+      }
+      .upload-label:hover {
+        background: #01689b;
+      }
+      input[type='file'] {
+        display: none;
+      }
+      .thumb-list {
+        margin-top: 14px;
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
+      .thumb-item {
+        display: flex;
+        align-items: center;
+        gap: 12px;
+        padding: 8px 10px;
+        border: 1px solid #e2e8f0;
+        border-radius: 4px;
+        background: #f8fafc;
+        font-size: 13px;
+      }
+      .thumb-item img {
+        width: 52px;
+        height: 52px;
+        object-fit: cover;
+        border-radius: 4px;
+        border: 1px solid #cbd5e1;
+      }
+      .badge-ok {
+        color: #2e7d32;
+        font-weight: 700;
+        font-family: monospace;
+      }
+      .badge-err {
+        color: #b91c1c;
+        font-weight: 700;
+      }
+      .remove-btn {
+        margin-left: auto;
+        background: transparent;
+        border: 1px solid #cbd5e1;
+        border-radius: 4px;
+        padding: 4px 8px;
+        cursor: pointer;
+        font-size: 12px;
+      }
+      .diagnostics {
+        background: #ffffff;
+        border: 1px solid #cbd5e1;
+        border-radius: 5px;
+        padding: 16px;
+        margin-bottom: 20px;
+        font-family: monospace;
+        font-size: 13px;
+      }
+      textarea {
+        width: 100%;
+        min-height: 300px;
+        font-family: 'JetBrains Mono', Consolas, monospace;
+        font-size: 12.5px;
+        padding: 14px;
+        border: 1px solid #94a3b8;
+        border-radius: 4px;
+        background: #0f172a;
+        color: #e2e8f0;
+        resize: vertical;
+      }
+      .actions {
+        display: flex;
+        flex-wrap: wrap;
+        gap: 12px;
+        margin-bottom: 12px;
+      }
+      .btn {
+        padding: 12px 18px;
+        border: none;
+        border-radius: 4px;
+        font-size: 14.5px;
+        font-weight: 700;
+        cursor: pointer;
+      }
+      .btn-primary {
+        background: #154273;
+        color: #ffffff;
+      }
+      .btn-primary:hover {
+        background: #01689b;
+      }
+      .btn-green {
+        background: #2e7d32;
+        color: #ffffff;
+      }
+      .btn-green:hover {
+        background: #256628;
+      }
+      .btn:disabled {
+        background: #cbd5e1;
+        color: #64748b;
+        cursor: not-allowed;
+      }
+    </style>
+  </head>
+  <body>
+    <header>
+      <h1>MijnGGZ — Lokale Biometrische Enrollment Tool</h1>
+      <p>
+        100% Lokaal (`public/models/ggz/` + `@vladmandic/face-api`). Genereert 128-dimensionale
+        Float32Array vectoren voor `src/lib/thomas/faceProfiles.ts`.
+      </p>
+    </header>
+
+    <main>
+      <div id="model-status" class="status-banner">
+        Modellen laden vanuit /models/ggz/... een ogenblik geduld.
+      </div>
+
+      <div class="grid">
+        <!-- Kaart 1: Thomas -->
+        <div class="card">
+          <h2>1. Patiënt: Thomas (2–4 foto's)</h2>
+          <p>
+            Kies duidelijke foto's van voren (normale belichting, zonder zonnebril). Verschillende
+            gezichtsuitdrukkingen of hoeken maken de herkenning op Kerstavond extra robuust.
+          </p>
+          <label class="upload-label">
+            + Foto's van Thomas selecteren
+            <input id="thomas-input" type="file" accept="image/*" multiple disabled />
+          </label>
+          <div id="thomas-list" class="thumb-list"></div>
+        </div>
+
+        <!-- Kaart 2: Thijs -->
+        <div class="card">
+          <h2>2. Dienstdoend Apotheker: Thijs (2–4 foto's)</h2>
+          <p>
+            Upload 2–4 foto's van jezelf zodat Stap 1 jou herkent als behandelaar (en de subtiele
+            testmodus-knop toont).
+          </p>
+          <label class="upload-label">
+            + Foto's van Thijs selecteren
+            <input id="thijs-input" type="file" accept="image/*" multiple disabled />
+          </label>
+          <div id="thijs-list" class="thumb-list"></div>
+        </div>
+      </div>
+
+      <div id="diag-box" class="diagnostics">
+        Status: Upload ten minste 1 geldige foto van Thomas en 1 geldige foto van Thijs om de
+        kruisvalidatie (drempel &le; 0.58) te berekenen.
+      </div>
+
+      <div class="card">
+        <h2>3. Gegenereerde `src/lib/thomas/faceProfiles.ts`</h2>
+        <p>
+          Kopieer onderstaande TypeScript-code naar <code>src/lib/thomas/faceProfiles.ts</code> of
+          schrijf het bestand met één klik direct weg naar de repo.
+        </p>
+        <div class="actions">
+          <button id="copy-btn" class="btn btn-primary" disabled>
+            Kopieer TypeScript voor faceProfiles.ts
+          </button>
+          <button id="write-btn" class="btn btn-green" disabled>
+            Direct opslaan in src/lib/thomas/faceProfiles.ts
+          </button>
+        </div>
+        <textarea id="code-output" readonly placeholder="// Wachtend op geüploade foto's..."></textarea>
+      </div>
+    </main>
+
+    <script type="module">
+      import * as faceapi from '/vendor/face-api.esm.js';
+
+      const statusEl = document.getElementById('model-status');
+      const thomasInput = document.getElementById('thomas-input');
+      const thijsInput = document.getElementById('thijs-input');
+      const thomasListEl = document.getElementById('thomas-list');
+      const thijsListEl = document.getElementById('thijs-list');
+      const diagBox = document.getElementById('diag-box');
+      const codeOutput = document.getElementById('code-output');
+      const copyBtn = document.getElementById('copy-btn');
+      const writeBtn = document.getElementById('write-btn');
+
+      /** @type {Array<{ id: string, name: string, thumbUrl: string, descriptor: Float32Array | null, score?: number, error?: string }>} */
+      let thomasItems = [];
+      /** @type {Array<{ id: string, name: string, thumbUrl: string, descriptor: Float32Array | null, score?: number, error?: string }>} */
+      let thijsItems = [];
+
+      async function initModels() {
+        try {
+          await Promise.all([
+            faceapi.nets.tinyFaceDetector.loadFromUri('/models/ggz'),
+            faceapi.nets.faceLandmark68TinyNet.loadFromUri('/models/ggz'),
+            faceapi.nets.faceExpressionNet.loadFromUri('/models/ggz'),
+            faceapi.nets.faceRecognitionNet.loadFromUri('/models/ggz'),
+          ]);
+          statusEl.textContent =
+            '✓ Alle 4 biometrische modellen geladen vanuit /models/ggz/. Je kunt nu foto’s selecteren.';
+          statusEl.style.background = '#DCFCE7';
+          statusEl.style.borderColor = '#86EFAC';
+          statusEl.style.color = '#166534';
+          thomasInput.disabled = false;
+          thijsInput.disabled = false;
+        } catch (err) {
+          statusEl.textContent = 'Fout bij laden van modellen: ' + err;
+          statusEl.style.background = '#FEF2F2';
+          statusEl.style.color = '#B91C1C';
+        }
+      }
+
+      function loadImageFromFile(file) {
+        return new Promise((resolve, reject) => {
+          const url = URL.createObjectURL(file);
+          const img = new Image();
+          img.onload = () => resolve({ img, url });
+          img.onerror = reject;
+          img.src = url;
+        });
+      }
+
+      async function extractDescriptorFromFile(file) {
+        const { img, url } = await loadImageFromFile(file);
+
+        // Schaal grote smartphonefoto's naar max 1024px voor consistente TinyFaceDetector resolutie
+        const maxDim = 1024;
+        let w = img.naturalWidth || img.width;
+        let h = img.naturalHeight || img.height;
+        if (Math.max(w, h) > maxDim) {
+          const ratio = maxDim / Math.max(w, h);
+          w = Math.round(w * ratio);
+          h = Math.round(h * ratio);
+        }
+
+        const canvas = document.createElement('canvas');
+        canvas.width = w;
+        canvas.height = h;
+        const ctx = canvas.getContext('2d');
+        ctx.drawImage(img, 0, 0, w, h);
+
+        // Exact dezelfde TinyFaceDetector + TinyLandmark68 + Recognition pipeline als faceScanner.ts
+        let result = await faceapi
+          .detectSingleFace(
+            canvas,
+            new faceapi.TinyFaceDetectorOptions({ inputSize: 416, scoreThreshold: 0.35 })
+          )
+          .withFaceLandmarks(true)
+          .withFaceExpressions()
+          .withFaceDescriptor();
+
+        if (!result) {
+          result = await faceapi
+            .detectSingleFace(
+              canvas,
+              new faceapi.TinyFaceDetectorOptions({ inputSize: 512, scoreThreshold: 0.28 })
+            )
+            .withFaceLandmarks(true)
+            .withFaceExpressions()
+            .withFaceDescriptor();
+        }
+
+        if (!result) {
+          return {
+            id: crypto.randomUUID(),
+            name: file.name,
+            thumbUrl: url,
+            descriptor: null,
+            error: 'Geen duidelijk gezicht gevonden — kies een scherpere vooraanzicht-foto.',
+          };
+        }
+
+        return {
+          id: crypto.randomUUID(),
+          name: file.name,
+          thumbUrl: url,
+          descriptor: result.descriptor,
+          score: result.detection.score,
+        };
+      }
+
+      function renderList(items, container, onRemove) {
+        container.innerHTML = '';
+        for (const item of items) {
+          const row = document.createElement('div');
+          row.className = 'thumb-item';
+
+          const img = document.createElement('img');
+          img.src = item.thumbUrl;
+          row.appendChild(img);
+
+          const info = document.createElement('div');
+          if (item.descriptor) {
+            info.innerHTML = `<div><strong>${item.name}</strong></div><div class="badge-ok">✓ 128-d descriptor (detectie: ${(item.score * 100).toFixed(1)}%)</div>`;
+          } else {
+            info.innerHTML = `<div><strong>${item.name}</strong></div><div class="badge-err">✕ ${item.error}</div>`;
+          }
+          row.appendChild(info);
+
+          const btn = document.createElement('button');
+          btn.className = 'remove-btn';
+          btn.textContent = 'Verwijder';
+          btn.onclick = () => onRemove(item.id);
+          row.appendChild(btn);
+
+          container.appendChild(row);
+        }
+      }
+
+      function formatFloatArray(arr) {
+        const nums = Array.from(arr).map((n) => Number(n.toFixed(6)));
+        const lines = [];
+        for (let i = 0; i < nums.length; i += 8) {
+          lines.push('    ' + nums.slice(i, i + 8).join(', ') + (i + 8 < nums.length ? ',' : ''));
+        }
+        return `  new Float32Array([\n${lines.join('\n')}\n  ])`;
+      }
+
+      function refreshOutput() {
+        const validThomas = thomasItems.filter((i) => i.descriptor !== null);
+        const validThijs = thijsItems.filter((i) => i.descriptor !== null);
+
+        // Bereken diagnostische scheidingsafstand
+        if (validThomas.length > 0 && validThijs.length > 0) {
+          let minCrossDist = 999;
+          for (const a of validThomas) {
+            for (const b of validThijs) {
+              const d = faceapi.euclideanDistance(a.descriptor, b.descriptor);
+              if (d < minCrossDist) minCrossDist = d;
+            }
+          }
+          const safe = minCrossDist > 0.58;
+          diagBox.innerHTML =
+            `Geldige vectoren -> Thomas: <strong>${validThomas.length}</strong> | Thijs: <strong>${validThijs.length}</strong><br/>` +
+            `Minimale Euclidische afstand tussen Thomas &amp; Thijs: <strong>${minCrossDist.toFixed(4)}</strong> ` +
+            (safe
+              ? `<span style="color:#2e7d32;">(✓ Uitstekend gescheiden boven drempel 0.58)</span>`
+              : `<span style="color:#b91c1c;">(⚠ Let op: afstand ligt onder 0.58 — controleer of je niet per ongeluk dezelfde persoon hebt geüpload!)</span>`);
+        } else {
+          diagBox.textContent = `Geldige vectoren -> Thomas: ${validThomas.length} | Thijs: ${validThijs.length}. Upload van beiden minimaal 1 geldige foto.`;
+        }
+
+        if (validThomas.length === 0 && validThijs.length === 0) {
+          codeOutput.value = '';
+          copyBtn.disabled = true;
+          writeBtn.disabled = true;
+          return;
+        }
+
+        const thomasBlock =
+          validThomas.length > 0
+            ? validThomas.map((i) => formatFloatArray(i.descriptor)).join(',\n')
+            : '  new Float32Array(128)';
+
+        const thijsBlock =
+          validThijs.length > 0
+            ? validThijs.map((i) => formatFloatArray(i.descriptor)).join(',\n')
+            : '  new Float32Array(128)';
+
+        const isComplete = validThomas.length > 0 && validThijs.length > 0;
+
+        const ts = `/**
+ * Biometrische 128-dimensionale gezichtsdescriptors voor MijnGGZ Kerst-Intake (/thomas).
+ * Gegenereerd via lokale enrollment-tool (${new Date().toISOString().slice(0, 10)}).
+ * Thomas: ${validThomas.length} referentiefoto('s) | Thijs: ${validThijs.length} referentiefoto('s).
+ */
+
+export const HAS_ENROLLED_PROFILES: boolean = ${isComplete ? 'true' : 'false'};
+
+export const EUCLIDEAN_MATCH_THRESHOLD = 0.58;
+
+export const THOMAS_DESCRIPTORS: Float32Array[] = [
+${thomasBlock},
+];
+
+export const THIJS_DESCRIPTORS: Float32Array[] = [
+${thijsBlock},
+];
+`;
+
+        codeOutput.value = ts;
+        copyBtn.disabled = !isComplete;
+        writeBtn.disabled = !isComplete;
+      }
+
+      function updateThomasUI() {
+        renderList(thomasItems, thomasListEl, (id) => {
+          thomasItems = thomasItems.filter((x) => x.id !== id);
+          updateThomasUI();
+          refreshOutput();
+        });
+      }
+
+      function updateThijsUI() {
+        renderList(thijsItems, thijsListEl, (id) => {
+          thijsItems = thijsItems.filter((x) => x.id !== id);
+          updateThijsUI();
+          refreshOutput();
+        });
+      }
+
+      thomasInput.onchange = async () => {
+        const files = Array.from(thomasInput.files || []);
+        if (!files.length) return;
+        statusEl.textContent = `Foto's van Thomas verwerken (${files.length})...`;
+        for (const f of files) {
+          const item = await extractDescriptorFromFile(f);
+          thomasItems.push(item);
+        }
+        thomasInput.value = '';
+        statusEl.textContent = '✓ Vectoren bijgewerkt.';
+        updateThomasUI();
+        refreshOutput();
+      };
+
+      thijsInput.onchange = async () => {
+        const files = Array.from(thijsInput.files || []);
+        if (!files.length) return;
+        statusEl.textContent = `Foto's van Thijs verwerken (${files.length})...`;
+        for (const f of files) {
+          const item = await extractDescriptorFromFile(f);
+          thijsItems.push(item);
+        }
+        thijsInput.value = '';
+        statusEl.textContent = '✓ Vectoren bijgewerkt.';
+        updateThijsUI();
+        refreshOutput();
+      };
+
+      copyBtn.addEventListener('click', async () => {
+        await navigator.clipboard.writeText(codeOutput.value);
+        const orig = copyBtn.textContent;
+        copyBtn.textContent = '✓ Gekopieerd naar klembord!';
+        setTimeout(() => (copyBtn.textContent = orig), 2500);
+      });
+
+      writeBtn.addEventListener('click', async () => {
+        writeBtn.disabled = true;
+        const orig = writeBtn.textContent;
+        try {
+          const res = await fetch('/api/write-profiles', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ tsCode: codeOutput.value }),
+          });
+          const data = await res.json();
+          if (data.ok) {
+            writeBtn.textContent = '✓ Opgeslagen in src/lib/thomas/faceProfiles.ts!';
+          } else {
+            alert('Fout bij opslaan: ' + data.error);
+            writeBtn.textContent = orig;
+          }
+        } catch (err) {
+          alert('Kon niet opslaan via lokale server: ' + err);
+          writeBtn.textContent = orig;
+        } finally {
+          setTimeout(() => {
+            writeBtn.disabled = false;
+            writeBtn.textContent = orig;
+          }, 3000);
+        }
+      });
+
+      initModels();
+    </script>
+  </body>
+</html>

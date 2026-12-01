@@ -10,8 +10,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
 
   const { pathname, search } = context.url;
 
-  // 1. Skip if already on the Dutch locale or accessing static/system assets
+  // 1. Skip if already on the Dutch locale, isolated mini-apps, or accessing static/system assets
   if (
+    pathname === '/thomas' ||
+    pathname.startsWith('/thomas/') ||
+    pathname.startsWith('/models/') ||
     pathname.startsWith('/nl') ||
     pathname.startsWith('/_astro') ||
     pathname.startsWith('/_image') ||

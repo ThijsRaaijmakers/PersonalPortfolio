@@ -9,7 +9,8 @@
     "dev": "astro dev",
     "build": "astro build",
     "preview": "astro preview",
-    "astro": "astro"
+    "astro": "astro",
+    "enroll-faces": "node scripts/enroll-server.mjs"
   },
   "dependencies": {
     "@astrojs/check": "^0.9.10",
@@ -18,6 +19,7 @@
     "@astrojs/vercel": "^11.0.4",
     "@supabase/supabase-js": "^2.111.0",
     "@tailwindcss/vite": "^4.3.3",
+    "@vladmandic/face-api": "^1.7.15",
     "astro": "^7.1.4",
     "linkedom": "^0.18.13",
     "resend": "^6.18.1",

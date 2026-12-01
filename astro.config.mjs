@@ -8,7 +8,11 @@ export default defineConfig({
   site: 'https://thijsraaijmakers.me',
   output: 'static',
   adapter: vercel(),
-  integrations: [sitemap()],
+  integrations: [
+    sitemap({
+      filter: (page) => !new URL(page).pathname.startsWith('/thomas')
+    })
+  ],
   i18n: {
     defaultLocale: "en",
     locales: ["en", "nl"],
@@ -20,6 +24,9 @@ export default defineConfig({
     allowedHosts: true
   },
   vite: {
-    plugins: [tailwindcss()]
+    plugins: [tailwindcss()],
+    build: {
+      chunkSizeWarningLimit: 2000
+    }
   }
 });
