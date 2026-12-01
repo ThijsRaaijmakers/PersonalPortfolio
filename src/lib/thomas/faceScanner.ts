@@ -719,18 +719,18 @@ export class ClinicalFaceScanner {
 
     const palette: Record<BoxTheme, { main: string; glow: string; landmark: string }> = {
       neutral: {
-        main: '#01689B',
-        glow: 'rgba(1, 104, 155, 0.22)',
-        landmark: 'rgba(56, 189, 248, 0.82)',
+        main: '#00666F',
+        glow: 'rgba(0, 102, 111, 0.24)',
+        landmark: 'rgba(45, 212, 191, 0.82)',
       },
       blue: {
-        main: '#01689B',
-        glow: 'rgba(1, 104, 155, 0.28)',
+        main: '#00666F',
+        glow: 'rgba(0, 102, 111, 0.30)',
         landmark: 'rgba(56, 189, 248, 0.88)',
       },
       green: {
-        main: '#2E7D32',
-        glow: 'rgba(46, 125, 50, 0.28)',
+        main: '#1F7A4C',
+        glow: 'rgba(31, 122, 76, 0.30)',
         landmark: 'rgba(74, 222, 128, 0.88)',
       },
       red: {
