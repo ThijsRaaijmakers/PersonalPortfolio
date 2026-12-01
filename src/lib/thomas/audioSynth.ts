@@ -1,11 +1,10 @@
 /**
  * Klinische Web Audio API synthesizer & haptische feedback voor MijnGGZ (/thomas).
- * Genereert authentieke medische pieptonen en hartslag-gesynchroniseerde lub-dub haptiek.
+ * Genereert authentieke medische pieptonen zonder externe audiobestanden.
  * Alle browser-API's zijn volledig afgeschermd met try/catch (zero-crash policy).
  */
 
 let audioCtx: AudioContext | null = null;
-let lastLubDubTimestamp = 0;
 
 function getOrCreateContext(): AudioContext | null {
   try {
@@ -30,7 +29,6 @@ export function initClinicalAudio(): void {
   try {
     const ctx = getOrCreateContext();
     if (!ctx) return;
-    // Onhoorbare korte puls om Android Chrome AudioContext te ontgrendelen
     const osc = ctx.createOscillator();
     const gain = ctx.createGain();
     gain.gain.setValueAtTime(0.0001, ctx.currentTime);
@@ -43,14 +41,15 @@ export function initClinicalAudio(): void {
   }
 }
 
-export function vibrateDevice(pattern: number | number[]): void {
+export function vibrateDevice(pattern: number | number[]): boolean {
   try {
     if (typeof navigator !== 'undefined' && typeof navigator.vibrate === 'function') {
-      navigator.vibrate(pattern);
+      return navigator.vibrate(pattern);
     }
   } catch {
     // Ignore unsupported vibration API
   }
+  return false;
 }
 
 export function stopVibration(): void {
@@ -60,25 +59,6 @@ export function stopVibration(): void {
     }
   } catch {
     // Ignore
-  }
-}
-
-/**
- * Voelbare lub-dub hartslagtrilling voor Android Chrome, gesynchroniseerd met de R-piek.
- * Beschermd tegen overlappende vibrate()-aanroepen.
- */
-export function triggerLubDubHaptic(bpm: number): void {
-  const now = performance.now();
-  // Langste patroon duurt 140ms; voorkom overlap bij snelle opeenvolging
-  if (now - lastLubDubTimestamp < 175) return;
-  lastLubDubTimestamp = now;
-
-  if (bpm <= 95) {
-    vibrateDevice([38, 65, 24]);
-  } else if (bpm <= 125) {
-    vibrateDevice([48, 50, 30]);
-  } else {
-    vibrateDevice([60, 40, 40]);
   }
 }
 
@@ -123,12 +103,6 @@ export function playStartChime(): void {
 /** Subtiele klinische klik voor knoppen en formulierstappen */
 export function playClinicalTick(): void {
   scheduleTone(1180, 0.0, 0.03, 'sine', 0.05);
-}
-
-/** Duidelijke klinische omschakel-biep wanneer Vraag 2.2 omslaat naar therapie-uren */
-export function playSliderFlipTone(): void {
-  scheduleTone(660.0, 0.0, 0.055, 'triangle', 0.11);
-  scheduleTone(987.77, 0.06, 0.09, 'sine', 0.13);
 }
 
 /** Positieve medische scan-/verificatiebevestiging */

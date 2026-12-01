@@ -9,7 +9,8 @@ export interface ThomasIntakeState {
   matchedIdentity: MatchedIdentity;
   matchConfidence: number;
   mugshotDataUrl: string | null;
-  energyScore: number;
+  inLawsScore: number;
+  inLawsCorrected: boolean;
   therapyHours: number;
   peakBpm: number;
   speechTranscript: string;
@@ -25,7 +26,8 @@ const INITIAL_STATE: ThomasIntakeState = {
   matchedIdentity: null,
   matchConfidence: 94.6,
   mugshotDataUrl: null,
-  energyScore: 3.5,
+  inLawsScore: 3.5,
+  inLawsCorrected: true,
   therapyHours: 8.5,
   peakBpm: 148,
   speechTranscript: '',

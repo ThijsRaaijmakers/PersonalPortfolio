@@ -12,13 +12,7 @@ export type ScannerPhase = 'loading' | 'phase1a' | 'phase1b' | 'completed' | 'er
 
 export type BoxTheme = 'neutral' | 'blue' | 'green' | 'red';
 
-export interface EmotionHudScores {
-  sadPct: number;
-  neutralPct: number;
-  happyPct: number;
-  angryPct: number;
-  sadQualified: boolean;
-}
+export type DominantEmotionTone = 'neutral' | 'sad' | 'happy' | 'other';
 
 export interface ScannerUiUpdate {
   phase: ScannerPhase;
@@ -26,11 +20,11 @@ export interface ScannerUiUpdate {
   statusTone: BoxTheme;
   identityLabel: string;
   matchLabel: string;
-  moodLabel: string;
+  dominantEmotionLabel: string;
+  dominantEmotionTone: DominantEmotionTone;
   showTherapistBtn: boolean;
   showDevBanner: boolean;
   emotionProgressPct: number;
-  emotions: EmotionHudScores;
 }
 
 export interface FaceScannerCallbacks {
@@ -105,22 +99,26 @@ function isSadExpressionQualified(expressions: FaceApiTypes.FaceExpressions): bo
   return expressions.sad >= 0.25 && expressions.sad >= maxOtherNonNeutral;
 }
 
-function translateDominantMood(expressions: FaceApiTypes.FaceExpressions): string {
+function resolveDominantEmotion(
+  expressions: FaceApiTypes.FaceExpressions
+): { label: string; tone: DominantEmotionTone } {
   if (expressions.happy >= 0.25) {
-    return 'ONGEPAST VROLIJK';
+    return { label: 'VROLIJK', tone: 'happy' };
   }
   if (isSadExpressionQualified(expressions)) {
-    return 'DROEVIG (GELDIG)';
+    return { label: 'DROEVIG', tone: 'sad' };
   }
-  const entries: Array<[string, number]> = [
-    ['BOOS / GEÏRRITEERD', expressions.angry],
-    ['AFKERIG', expressions.disgusted],
-    ['GESPANNEN', expressions.fearful],
-    ['VERBAASD', expressions.surprised],
-    ['TE NEUTRAAL', expressions.neutral],
+
+  const candidates: Array<{ label: string; score: number; tone: DominantEmotionTone }> = [
+    { label: 'NEUTRAAL', score: expressions.neutral, tone: 'neutral' },
+    { label: 'DROEVIG', score: expressions.sad, tone: 'sad' },
+    { label: 'BOOS', score: Math.max(expressions.angry, expressions.disgusted), tone: 'other' },
+    { label: 'VERRAST', score: Math.max(expressions.surprised, expressions.fearful), tone: 'other' },
+    { label: 'VROLIJK', score: expressions.happy, tone: 'happy' },
   ];
-  entries.sort((a, b) => b[1] - a[1]);
-  return entries[0]?.[0] ?? 'NEUTRAAL';
+  candidates.sort((a, b) => b.score - a.score);
+  const top = candidates[0];
+  return { label: top?.label ?? 'NEUTRAAL', tone: top?.tone ?? 'neutral' };
 }
 
 const LANDMARK_CONTOURS: Array<{ indices: number[]; closed: boolean }> = [
@@ -134,14 +132,6 @@ const LANDMARK_CONTOURS: Array<{ indices: number[]; closed: boolean }> = [
   { indices: [48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59], closed: true },
   { indices: [60, 61, 62, 63, 64, 65, 66, 67], closed: true },
 ];
-
-const ZERO_EMOTIONS: EmotionHudScores = {
-  sadPct: 0,
-  neutralPct: 0,
-  happyPct: 0,
-  angryPct: 0,
-  sadQualified: false,
-};
 
 export class ClinicalFaceScanner {
   private video: HTMLVideoElement;
@@ -165,7 +155,6 @@ export class ClinicalFaceScanner {
   private emotionAccumulatedMs = 0;
   private lastFrameTimestamp = 0;
   private phase1bMode: Phase1BProgressMode = 'idle';
-  private smoothedEmotions: EmotionHudScores = { ...ZERO_EMOTIONS };
 
   private latestBox: { x: number; y: number; width: number; height: number } | null = null;
   private latestLandmarks: Array<{ x: number; y: number }> | null = null;
@@ -178,11 +167,11 @@ export class ClinicalFaceScanner {
     statusTone: 'neutral',
     identityLabel: 'INITIALISEREN...',
     matchLabel: '--%',
-    moodLabel: 'KALIBREREN',
+    dominantEmotionLabel: 'AFWACHTEN',
+    dominantEmotionTone: 'neutral',
     showTherapistBtn: false,
     showDevBanner: !HAS_ENROLLED_PROFILES,
     emotionProgressPct: 0,
-    emotions: { ...ZERO_EMOTIONS },
   };
 
   constructor(
@@ -203,7 +192,6 @@ export class ClinicalFaceScanner {
     this.stableMatchFrames = 0;
     this.emotionAccumulatedMs = 0;
     this.phase1bMode = 'idle';
-    this.smoothedEmotions = { ...ZERO_EMOTIONS };
     this.lastFrameTimestamp = performance.now();
 
     this.emitUi({
@@ -212,11 +200,11 @@ export class ClinicalFaceScanner {
       statusTone: 'neutral',
       identityLabel: 'LADEN...',
       matchLabel: '--%',
-      moodLabel: 'WACHTEN',
+      dominantEmotionLabel: 'KALIBREREN',
+      dominantEmotionTone: 'neutral',
       showTherapistBtn: false,
       showDevBanner: !HAS_ENROLLED_PROFILES,
       emotionProgressPct: 0,
-      emotions: { ...ZERO_EMOTIONS },
     });
 
     this.fallbackTimer = window.setTimeout(() => {
@@ -261,7 +249,8 @@ export class ClinicalFaceScanner {
         statusTone: 'neutral',
         identityLabel: 'ZOEKEN...',
         matchLabel: '--%',
-        moodLabel: 'AFWACHTEN',
+        dominantEmotionLabel: 'AFWACHTEN',
+        dominantEmotionTone: 'neutral',
       });
 
       this.lastFrameTimestamp = performance.now();
@@ -275,7 +264,8 @@ export class ClinicalFaceScanner {
         statusTone: 'red',
         identityLabel: 'SENSORFOUT',
         matchLabel: '0%',
-        moodLabel: 'ONBEKEND',
+        dominantEmotionLabel: 'ONBEKEND',
+        dominantEmotionTone: 'neutral',
       });
       this.callbacks.onShowFallback('camera_denied');
     }
@@ -329,37 +319,6 @@ export class ClinicalFaceScanner {
     this.callbacks.onUiUpdate(this.uiState);
   }
 
-  private updateSmoothedEmotions(expressions: FaceApiTypes.FaceExpressions | null): EmotionHudScores {
-    if (!expressions) {
-      this.smoothedEmotions = {
-        sadPct: this.smoothedEmotions.sadPct * 0.7,
-        neutralPct: this.smoothedEmotions.neutralPct * 0.7,
-        happyPct: this.smoothedEmotions.happyPct * 0.7,
-        angryPct: this.smoothedEmotions.angryPct * 0.7,
-        sadQualified: false,
-      };
-      return this.smoothedEmotions;
-    }
-
-    const alpha = 0.5;
-    const rawSad = Math.min(100, Math.max(0, expressions.sad * 100));
-    const rawNeutral = Math.min(100, Math.max(0, expressions.neutral * 100));
-    const rawHappy = Math.min(100, Math.max(0, expressions.happy * 100));
-    const rawAngry = Math.min(100, Math.max(0, expressions.angry * 100));
-
-    this.smoothedEmotions = {
-      sadPct: this.smoothedEmotions.sadPct + (rawSad - this.smoothedEmotions.sadPct) * alpha,
-      neutralPct:
-        this.smoothedEmotions.neutralPct + (rawNeutral - this.smoothedEmotions.neutralPct) * alpha,
-      happyPct:
-        this.smoothedEmotions.happyPct + (rawHappy - this.smoothedEmotions.happyPct) * alpha,
-      angryPct:
-        this.smoothedEmotions.angryPct + (rawAngry - this.smoothedEmotions.angryPct) * alpha,
-      sadQualified: isSadExpressionQualified(expressions),
-    };
-    return this.smoothedEmotions;
-  }
-
   private loop = (): void => {
     if (!this.active) return;
 
@@ -380,7 +339,6 @@ export class ClinicalFaceScanner {
             return;
           }
         } else if (this.phase1bMode === 'decaying' && this.emotionAccumulatedMs > 0) {
-          // Zachte geleidelijke terugloop wanneer blik te neutraal is
           this.emotionAccumulatedMs = Math.max(0, this.emotionAccumulatedMs - dt * 0.36);
           const pct = (this.emotionAccumulatedMs / 3000) * 100;
           this.emitUi({ emotionProgressPct: pct });
@@ -421,7 +379,6 @@ export class ClinicalFaceScanner {
         this.stableMatchFrames = 0;
         this.phase1bMode = 'decaying';
         this.currentBoxTheme = 'neutral';
-        const emotions = this.updateSmoothedEmotions(null);
 
         if (this.phase === 'phase1a' && !this.confirmedInPhase1A) {
           this.emitUi({
@@ -429,15 +386,15 @@ export class ClinicalFaceScanner {
             statusTone: 'neutral',
             identityLabel: 'GEEN GEZICHT',
             matchLabel: '--%',
-            moodLabel: 'AFWACHTEN',
-            emotions,
+            dominantEmotionLabel: 'AFWACHTEN',
+            dominantEmotionTone: 'neutral',
           });
         } else if (this.phase === 'phase1b') {
           this.emitUi({
             statusText: 'Gezicht buiten beeld — houd uw gezicht centraal in het scanvenster.',
             statusTone: 'neutral',
-            moodLabel: 'GEEN SIGNAAL',
-            emotions,
+            dominantEmotionLabel: 'GEEN SIGNAAL',
+            dominantEmotionTone: 'neutral',
           });
         }
         return;
@@ -470,14 +427,13 @@ export class ClinicalFaceScanner {
         y: pt.y * scale + offsetY,
       }));
 
-      const emotions = this.updateSmoothedEmotions(result.expressions);
-      const moodStr = translateDominantMood(result.expressions);
+      const dom = resolveDominantEmotion(result.expressions);
       const appState = getState();
 
       if (this.phase === 'phase1a') {
-        this.evaluatePhase1A(result.descriptor, moodStr, emotions, appState.therapistTestMode);
+        this.evaluatePhase1A(result.descriptor, dom, appState.therapistTestMode);
       } else if (this.phase === 'phase1b') {
-        this.evaluatePhase1B(result.expressions, moodStr, emotions, rawBox);
+        this.evaluatePhase1B(result.expressions, dom, rawBox);
       }
     } catch (err) {
       console.warn('[MijnGGZ FaceScanner] Inference tick fout:', err);
@@ -488,13 +444,15 @@ export class ClinicalFaceScanner {
 
   private evaluatePhase1A(
     descriptor: Float32Array,
-    moodStr: string,
-    emotions: EmotionHudScores,
+    dom: { label: string; tone: DominantEmotionTone },
     therapistTestMode: boolean
   ): void {
     if (this.confirmedInPhase1A) {
       this.currentBoxTheme = 'green';
-      this.emitUi({ emotions, moodLabel: moodStr });
+      this.emitUi({
+        dominantEmotionLabel: dom.label,
+        dominantEmotionTone: dom.tone,
+      });
       return;
     }
 
@@ -506,8 +464,8 @@ export class ClinicalFaceScanner {
         statusTone: 'green',
         identityLabel: 'T.H.M. STERCKX (DEV)',
         matchLabel: '96,4%',
-        moodLabel: moodStr,
-        emotions,
+        dominantEmotionLabel: dom.label,
+        dominantEmotionTone: dom.tone,
       });
       if (this.stableMatchFrames >= 3) {
         updateState({ matchedIdentity: 'dev_bypass', matchConfidence: 96.4 });
@@ -546,9 +504,9 @@ export class ClinicalFaceScanner {
         statusTone: 'red',
         identityLabel: 'ONBEVOEGDE',
         matchLabel: `${roundedPct}%`,
-        moodLabel: moodStr,
+        dominantEmotionLabel: dom.label,
+        dominantEmotionTone: dom.tone,
         showTherapistBtn: false,
-        emotions,
       });
       return;
     }
@@ -564,9 +522,9 @@ export class ClinicalFaceScanner {
         statusTone: 'blue',
         identityLabel: 'T. RAAIJMAKERS (APOTH.)',
         matchLabel: `${thijsPct}%`,
-        moodLabel: moodStr,
+        dominantEmotionLabel: dom.label,
+        dominantEmotionTone: dom.tone,
         showTherapistBtn: true,
-        emotions,
       });
       return;
     }
@@ -580,9 +538,9 @@ export class ClinicalFaceScanner {
       statusTone: 'green',
       identityLabel: 'T.H.M. STERCKX',
       matchLabel: `${formatDutchNumber(thomasPct, 1)}%`,
-      moodLabel: moodStr,
+      dominantEmotionLabel: dom.label,
+      dominantEmotionTone: dom.tone,
       showTherapistBtn: false,
-      emotions,
     });
 
     if (this.stableMatchFrames >= 2) {
@@ -632,14 +590,12 @@ export class ClinicalFaceScanner {
 
   private evaluatePhase1B(
     expressions: FaceApiTypes.FaceExpressions,
-    moodStr: string,
-    emotions: EmotionHudScores,
+    dom: { label: string; tone: DominantEmotionTone },
     rawBox: { x: number; y: number; width: number; height: number }
   ): void {
     this.lastRawFaceBox = rawBox;
     const now = performance.now();
 
-    // 1. Glimlach-straf (happy >= 0.25) -> harde reset naar 0%
     if (expressions.happy >= 0.25) {
       this.emotionAccumulatedMs = 0;
       this.phase1bMode = 'happy_reset';
@@ -655,39 +611,40 @@ export class ClinicalFaceScanner {
       this.emitUi({
         statusText: 'METING AFGEBROKEN: Ongepaste vrolijkheid gedetecteerd. Kijk droevig.',
         statusTone: 'red',
-        moodLabel: moodStr,
+        dominantEmotionLabel: 'VROLIJK',
+        dominantEmotionTone: 'happy',
         emotionProgressPct: 0,
-        emotions,
       });
       return;
     }
 
     if (now - this.lastSmileViolationAt < 650) {
-      this.emitUi({ emotions, moodLabel: moodStr });
+      this.emitUi({
+        dominantEmotionLabel: dom.label,
+        dominantEmotionTone: dom.tone,
+      });
       return;
     }
 
-    // 2. Oprechte droefheid gedetecteerd (sad >= 0.32 of sad hoogste niet-neutrale emotie >= 0.25)
     if (isSadExpressionQualified(expressions)) {
       this.phase1bMode = 'accumulating';
       this.currentBoxTheme = 'green';
       this.emitUi({
         statusText: 'Oprechte lijdensdruk gedetecteerd — houd deze droevige blik vast...',
         statusTone: 'green',
-        moodLabel: moodStr,
-        emotions,
+        dominantEmotionLabel: 'DROEVIG',
+        dominantEmotionTone: 'sad',
       });
       return;
     }
 
-    // 3. Te neutraal -> zachte decay
     this.phase1bMode = 'decaying';
     this.currentBoxTheme = 'blue';
     this.emitUi({
       statusText: 'Gezichtsuitdrukking te neutraal — kijk merkbaar droeviger voor de camera.',
       statusTone: 'blue',
-      moodLabel: moodStr,
-      emotions,
+      dominantEmotionLabel: dom.label,
+      dominantEmotionTone: dom.tone,
     });
   }
 
@@ -697,7 +654,6 @@ export class ClinicalFaceScanner {
     this.phase1bMode = 'idle';
     this.currentBoxTheme = 'green';
 
-    // Maak exact op het droevige moment de stiekeme EPD-pasfoto
     const mugshot = this.captureClinicalMugshot();
     if (mugshot) {
       updateState({ mugshotDataUrl: mugshot });
@@ -710,6 +666,8 @@ export class ClinicalFaceScanner {
       phase: 'completed',
       statusText: 'LIJDENSDRUK VASTGELEGD: Klinisch dossier bijgewerkt.',
       statusTone: 'green',
+      dominantEmotionLabel: 'DROEVIG',
+      dominantEmotionTone: 'sad',
       emotionProgressPct: 100,
     });
 
