@@ -94,7 +94,7 @@ export function formatDutchNumber(value: number, decimals = 1): string {
 
 export function getAnoukSummaryLabel(urgency: AnoukUrgency): string {
   if (urgency === 'code_red') {
-    return 'URGENTIECODE ROOD — Partner-escalatie (Anouk)';
+    return 'URGENTIECODE ROOD — Escalatie door Mevr. A. (Anouk) Raaijmakers';
   }
-  return 'Bevestigd door partner (Anouk)';
+  return 'Bevestigd door referent Mevr. A. (Anouk) Raaijmakers';
 }

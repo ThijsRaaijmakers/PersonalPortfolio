@@ -12,7 +12,7 @@ import '../styles/global.css';
     />
     <meta name="robots" content="noindex, nofollow" />
     <meta name="theme-color" content="#00666F" />
-    <title>MijnGGZ Patiëntenportaal — Dossier NL-2026-THM-04</title>
+    <title>MijnGGZ Patiëntenportaal — Dossier NL-2026-STR-04</title>
 
     <link rel="preconnect" href="https://fonts.googleapis.com" />
     <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
@@ -95,8 +95,23 @@ import '../styles/global.css';
         cursor: pointer;
       }
 
+      /* Slider-flip highlight animatie op Vraag 2.2 (zonder layout shift) */
+      @keyframes reclassHighlight {
+        0% {
+          background-color: #fef3c7;
+          box-shadow: 0 0 0 2px #b45309;
+        }
+        100% {
+          background-color: #f0f9fa;
+          box-shadow: 0 0 0 1px #00666f;
+        }
+      }
+
+      .reclass-active {
+        animation: reclassHighlight 0.65s ease-out forwards;
+      }
+
       /* Samsung Galaxy S-serie Ultrasone Vingerafdrukpositie */
-      /* Niet-fullscreen (met zichtbare Android-navigatiebalk): middelpunt op ~11dvh / min 82px van onder */
       .samsung-fp-anchor {
         position: fixed;
         left: 50%;
@@ -112,7 +127,6 @@ import '../styles/global.css';
         display: none !important;
       }
 
-      /* In fullscreen: middelpunt van 72px cirkel op exact 15dvh vanaf onderkant scherm */
       :fullscreen .samsung-fp-anchor {
         bottom: calc(15dvh - 36px);
       }
@@ -120,46 +134,50 @@ import '../styles/global.css';
         bottom: calc(15dvh - 36px);
       }
 
-      @keyframes ultrasonicRipple {
+      /* Op-en-neer gaande ultrasone horizontale scanlijn over het 72x72 icoon */
+      @keyframes ultrasonicScanline {
         0% {
-          transform: scale(0.92);
-          opacity: 0.85;
+          top: 16%;
+          opacity: 0.35;
+        }
+        50% {
+          top: 82%;
+          opacity: 0.95;
         }
         100% {
-          transform: scale(1.75);
+          top: 16%;
+          opacity: 0.35;
+        }
+      }
+
+      .fp-scanline {
+        animation: ultrasonicScanline 1.65s ease-in-out infinite;
+      }
+
+      /* Hartslag-gesynchroniseerde concentrische pulsgolf */
+      @keyframes beatPulseWave {
+        0% {
+          transform: scale(0.96);
+          opacity: 0.9;
+        }
+        100% {
+          transform: scale(1.78);
           opacity: 0;
         }
       }
 
-      @keyframes ultrasonicCorePulse {
-        0%,
-        100% {
-          transform: scale(1);
-          opacity: 0.85;
-        }
-        50% {
-          transform: scale(1.12);
-          opacity: 1;
-        }
-      }
-
-      .fp-ripple-1 {
-        animation: ultrasonicRipple 1.25s cubic-bezier(0.16, 1, 0.3, 1) infinite;
-      }
-
-      .fp-ripple-2 {
-        animation: ultrasonicRipple 1.25s cubic-bezier(0.16, 1, 0.3, 1) 0.62s infinite;
+      .fp-beat-wave {
+        animation: beatPulseWave 0.52s cubic-bezier(0.16, 1, 0.3, 1) forwards;
       }
 
       .fp-core-glow {
         background: radial-gradient(
           circle,
-          rgba(224, 242, 254, 0.95) 0%,
-          rgba(56, 189, 248, 0.45) 42%,
-          rgba(0, 102, 111, 0.16) 70%,
+          rgba(224, 242, 254, 0.92) 0%,
+          rgba(56, 189, 248, 0.38) 44%,
+          rgba(0, 102, 111, 0.12) 72%,
           rgba(0, 102, 111, 0) 100%
         );
-        animation: ultrasonicCorePulse 0.9s ease-in-out infinite;
       }
 
       .rx-stamp {
@@ -176,10 +194,10 @@ import '../styles/global.css';
       class="h-[100dvh] max-h-[100dvh] overflow-hidden flex flex-col bg-[#F4F7F8]"
       style="padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);"
     >
-      <!-- COMPACTE GGZ BOVENBALK (MAX 48PX HOOG) -->
+      <!-- COMPACTE GGZ BOVENBALK (EXACT 48PX HOOG) -->
       <header class="shrink-0 w-full bg-white border-b border-[#D9E2EC] z-40">
         <div class="max-w-[440px] mx-auto h-[45px] px-3.5 flex items-center justify-between gap-2">
-          <!-- Links: Authentiek Nederlands GGZ Beeldmerk (3x tap = geheime noodbalk) -->
+          <!-- Links: Nederlands GGZ Beeldmerk (3x tikken = geheime noodbalk) -->
           <button
             id="ggz-emblem-trigger"
             type="button"
@@ -196,7 +214,6 @@ import '../styles/global.css';
               class="shrink-0"
             >
               <rect x="1" y="1" width="26" height="26" rx="5" fill="#00666F" />
-              <!-- Medisch zorgkruis + rustige golfvorm -->
               <path
                 d="M14 6.5V19.5M8.5 12H19.5"
                 stroke="#FFFFFF"
@@ -216,7 +233,7 @@ import '../styles/global.css';
             </div>
           </button>
 
-          <!-- Rechts: Stap X/6 + subtiele Fullscreen heractiveerknop (⛶) -->
+          <!-- Rechts: Stap X/6 + Fullscreen-knop -->
           <div class="flex items-center gap-2">
             <span id="header-step-label" class="font-mono text-[11.5px] font-semibold text-slate-600">
               Stap 0/6
@@ -226,7 +243,7 @@ import '../styles/global.css';
               type="button"
               title="Volledig scherm wisselen"
               aria-label="Volledig scherm activeren"
-              class="ggz-btn w-7 h-7 rounded-[4px] border border-[#D9E2EC] bg-[#F8FAFC] hover:bg-slate-100 text-[#102A43] flex items-center justify-center text-[14px] leading-none"
+              class="ggz-btn w-7 h-7 rounded-[4px] border border-[#D9E2EC] bg-[#F8FAFC] hover:bg-slate-100 text-[#102A43] flex items-center justify-center"
             >
               <svg class="w-3.5 h-3.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1">
                 <path d="M8 3H5a2 2 0 0 0-2 2v3" />
@@ -238,7 +255,6 @@ import '../styles/global.css';
           </div>
         </div>
 
-        <!-- Platte 3px voortgangslijn -->
         <div class="w-full h-[3px] bg-[#E2E8F0]">
           <div
             id="header-progress-bar"
@@ -248,82 +264,84 @@ import '../styles/global.css';
         </div>
       </header>
 
-      <!-- HOOFDKOLOM -->
+      <!-- HOOFDKOLOM: STRIKT VANAF BOVEN VERANKERD (justify-start, CLS = 0) -->
       <main
         id="app-main"
-        class="w-full max-w-[440px] mx-auto flex-1 min-h-0 flex flex-col px-3.5 py-2.5 gap-2"
+        class="w-full max-w-[440px] mx-auto flex-1 min-h-0 flex flex-col justify-start px-3.5 py-2 gap-2.5"
       >
-        <!-- Subtiele geloofwaardige DigiD / Dossier statusregel -->
+        <!-- Vaste DigiD & Dossier Metadata-regel (18px hoog) -->
         <div
           id="digid-subbar"
-          class="shrink-0 flex items-center justify-between text-[11px] text-slate-500 px-0.5"
+          class="shrink-0 h-[18px] flex items-center justify-between text-[10.5px] text-slate-500 px-0.5"
         >
-          <span class="inline-flex items-center gap-1.5 font-medium text-slate-600">
-            <span class="w-1.5 h-1.5 rounded-full bg-[#1F7A4C]"></span>
-            <span>DigiD geverifieerd</span>
+          <span class="inline-flex items-center gap-1.5 font-medium text-slate-600 truncate">
+            <span class="w-1.5 h-1.5 rounded-full bg-[#1F7A4C] shrink-0"></span>
+            <span>DigiD (Niveau Hoog) • BSN: •••• •• 842</span>
           </span>
-          <span class="font-mono text-[11px] text-slate-500">Dossier NL-2026-THM-04</span>
+          <span class="font-mono text-[10.5px] text-slate-500 shrink-0">NL-2026-STR-04</span>
         </div>
 
         <!-- ========================================================= -->
         <!-- STAP 0: DOSSIER-OPENING & VERPLICHTE TV-KOPPELING         -->
         <!-- ========================================================= -->
-        <section id="step-0" class="flex-1 min-h-0 flex flex-col justify-between gap-2.5">
-          <div class="ggz-surface flex-1 min-h-0 flex flex-col justify-between p-3.5">
-            <div class="space-y-2">
-              <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
-                Wet verplichte ggz • Spoedintake feestdagen
-              </div>
-
-              <h1 class="text-[19px] font-bold text-[#102A43] leading-snug">
-                Verplichte Kerst-Intake
-              </h1>
-
-              <p class="text-[14.5px] text-slate-700 leading-snug">
-                Er is een medisch kerstpakket op naam van patiënt <strong>Thomas</strong> aangemeld.
-                Vóór vrijgave dient een korte biometrische en psychologische geschiktheidstoets te
-                worden voltooid.
-              </p>
+        <section id="step-0" class="flex flex-col justify-start gap-2.5">
+          <div class="ggz-surface p-3.5 space-y-2.5">
+            <div class="text-[10.5px] uppercase tracking-wider text-slate-500 font-semibold">
+              Wet verplichte ggz • Spoedintake feestdagen
             </div>
 
+            <h1 class="text-[18.5px] font-bold text-[#102A43] leading-snug">
+              Verplichte Kerst-Intake
+            </h1>
+
+            <!-- Formeel Nederlands EPD-dossieroverzicht -->
+            <div class="rounded-[3px] bg-[#F8FAFB] border border-[#D9E2EC] px-2.5 py-2 grid grid-cols-2 gap-x-3 gap-y-1 text-[11.5px]">
+              <div>
+                <span class="text-slate-500 block text-[10px] uppercase">Patiënt</span>
+                <strong class="text-[#102A43] font-semibold">Dhr. T.H.M. Sterckx</strong>
+              </div>
+              <div>
+                <span class="text-slate-500 block text-[10px] uppercase">Dossiernummer</span>
+                <span class="font-mono font-semibold text-[#102A43]">NL-2026-STR-04</span>
+              </div>
+            </div>
+
+            <p class="text-[14px] text-slate-700 leading-snug">
+              Er is een medisch kerstpakket op naam van patiënt <strong>Dhr. T. (Thomas) H.M. Sterckx</strong> aangemeld. Vóór vrijgave dient een korte biometrische en psychologische geschiktheidstoets te worden afgerond.
+            </p>
+
             <!-- Rustig klinisch protocolkader -->
-            <div class="border-l-4 border-l-[#B45309] bg-[#FEF9EC] border border-[#F3E8C8] rounded-[3px] p-3 my-2 space-y-2">
-              <div class="text-[11.5px] uppercase tracking-wider font-bold text-[#92400E]">
+            <div class="border-l-4 border-l-[#B45309] bg-[#FEF9EC] border border-[#F3E8C8] rounded-[3px] p-2.5 space-y-2">
+              <div class="text-[11px] uppercase tracking-wider font-bold text-[#92400E]">
                 Wettelijke Openbaarheidsplicht (Art. 14 — Toezicht familie)
               </div>
 
-              <div class="divide-y divide-amber-200/70 text-[13.5px] text-[#102A43]">
-                <div class="flex items-start gap-2.5 pb-2">
+              <div class="divide-y divide-amber-200/70 text-[13px] text-[#102A43]">
+                <div class="flex items-start gap-2 pb-1.5">
                   <svg class="w-4 h-4 shrink-0 text-[#00666F] mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <rect x="2" y="4" width="20" height="14" rx="2" />
                     <path d="M8 21h8M12 18v3" />
                   </svg>
                   <span class="leading-snug">
-                    Koppel deze telefoon nu via <strong>Smart View / Scherm delen</strong> aan de
-                    televisie zodat alle aanwezigen kunnen meekijken.
+                    Koppel dit toestel nu via <strong>Smart View / Scherm delen</strong> aan de televisie zodat alle aanwezigen kunnen meekijken.
                   </span>
                 </div>
 
-                <div class="flex items-start gap-2.5 pt-2">
+                <div class="flex items-start gap-2 pt-1.5">
                   <svg class="w-4 h-4 shrink-0 text-[#00666F] mt-0.5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
                     <polygon points="11 5 6 9 2 9 2 15 6 15 11 19 11 5" />
                     <path d="M15.54 8.46a5 5 0 0 1 0 7.07" />
                   </svg>
                   <span class="leading-snug">
-                    Zet het <strong>mediavolume</strong> aan voor klinische aanwijzingen.
+                    Zet het <strong>mediavolume</strong> hoorbaar aan voor klinische aanwijzingen.
                   </span>
                 </div>
               </div>
             </div>
-
-            <div class="text-[12px] text-slate-500 border-t border-slate-200 pt-2 flex justify-between">
-              <span>Behandelend loket: Afd. Familie-Interventie</span>
-              <span class="font-mono">Ref: WVGGZ-14</span>
-            </div>
           </div>
 
-          <!-- Bevestiging & Startactie -->
-          <div class="ggz-surface shrink-0 p-3.5 space-y-2.5">
+          <!-- Bevestiging & Startactie (met vast gereserveerd tip-slot) -->
+          <div class="ggz-surface p-3.5 space-y-2.5">
             <label
               for="tv-consent-checkbox"
               class="flex items-center gap-2.5 cursor-pointer select-none"
@@ -333,7 +351,7 @@ import '../styles/global.css';
                 type="checkbox"
                 class="w-5 h-5 shrink-0 accent-[#00666F] rounded-[3px] border-slate-400 cursor-pointer"
               />
-              <span class="text-[14px] font-medium text-[#102A43] leading-snug">
+              <span class="text-[13.5px] font-medium text-[#102A43] leading-snug">
                 Mijn scherm staat op de televisie en het geluid staat aan.
               </span>
             </label>
@@ -342,14 +360,14 @@ import '../styles/global.css';
               id="step0-start-btn"
               type="button"
               disabled
-              class="ggz-btn w-full py-3 px-4 rounded-[4px] font-semibold text-[15.5px] text-white bg-[#00666F] hover:bg-[#005259] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
+              class="ggz-btn w-full py-3 px-4 rounded-[4px] font-semibold text-[15px] text-white bg-[#00666F] hover:bg-[#005259] disabled:bg-slate-200 disabled:text-slate-400 disabled:cursor-not-allowed transition-colors"
             >
               Volledig scherm openen &amp; intake starten
             </button>
 
             <p
               id="step0-fs-tip"
-              class="hidden text-[11.5px] text-slate-500 text-center leading-tight"
+              class="h-[15px] text-[11px] text-slate-500 text-center leading-none opacity-0 pointer-events-none transition-opacity"
             >
               Tip: open via het menu (⋮) in Chrome voor volledig scherm.
             </p>
@@ -357,53 +375,43 @@ import '../styles/global.css';
         </section>
 
         <!-- ========================================================= -->
-        <!-- STAP 1: BIOMETRISCHE IDENTITEITS- & EMOTIEVERIFICATIE     -->
+        <!-- STAP 1: GEZICHTSSCAN + LIVE 4-BALKS EMOTIE-HUD (CLS = 0)  -->
         <!-- ========================================================= -->
-        <section id="step-1" class="hidden flex-1 min-h-0 flex flex-col justify-between gap-2">
-          <!-- Compacte Instructieheader -->
-          <div class="ggz-surface shrink-0 p-3 space-y-1">
-            <div class="flex items-center justify-between">
+        <section id="step-1" class="hidden flex flex-col justify-start gap-2">
+          <!-- VAST SLOT 1 (74px): Instructiekop + Fase 1B Voortgangslijn -->
+          <div class="ggz-surface shrink-0 h-[74px] px-3 py-2 flex flex-col justify-between overflow-hidden">
+            <div class="flex items-center justify-between gap-2">
               <span
                 id="step1-phase-badge"
-                class="text-[10.5px] uppercase tracking-wider font-semibold text-[#00666F]"
+                class="text-[10.5px] uppercase tracking-wider font-semibold text-[#00666F] truncate"
               >
                 Fase 1A • Biometrische identiteitscontrole
               </span>
-              <span class="font-mono text-[10.5px] text-slate-400">d ≤ 0.58</span>
+              <span id="step1-emotion-pct" class="font-mono text-[11px] font-bold text-slate-500 shrink-0">
+                d ≤ 0.58
+              </span>
             </div>
 
-            <p id="step1-instruction" class="text-[14px] text-[#102A43] font-medium leading-snug">
-              Richt de camera op patiënt <strong>Thomas</strong> ter uitsluiting van onbevoegden.
+            <p id="step1-instruction" class="text-[13px] text-[#102A43] font-medium leading-[16.5px] line-clamp-2">
+              Richt de voorcamera op patiënt <strong>Dhr. T.H.M. Sterckx</strong> ter uitsluiting van onbevoegden.
             </p>
 
-            <!-- Fase 1B Voortgangsbalk (inline in headerkaart zodat layout 0px verschuift/scrollt) -->
-            <div id="step1-emotion-bar-wrap" class="hidden pt-1.5 space-y-1">
-              <div class="flex items-center justify-between text-[11.5px] font-semibold text-[#102A43]">
-                <span>Basislijnmeting (glimlach-tolerantie: 0%)</span>
-                <span id="step1-emotion-pct" class="font-mono text-[#00666F]">0%</span>
-              </div>
-              <div class="w-full h-2 bg-slate-200 rounded-[2px] overflow-hidden">
-                <div
-                  id="step1-emotion-fill"
-                  class="h-full bg-[#1F7A4C] transition-all duration-75"
-                  style="width: 0%;"
-                ></div>
-              </div>
+            <div
+              id="step1-emotion-track"
+              class="w-full h-[5px] bg-slate-200 rounded-[2px] overflow-hidden opacity-35 transition-opacity"
+            >
+              <div
+                id="step1-emotion-fill"
+                class="h-full bg-[#1F7A4C] transition-all duration-75"
+                style="width: 0%;"
+              ></div>
             </div>
           </div>
 
-          <!-- Ontwikkelbanner (enkel indien HAS_ENROLLED_PROFILES = false) -->
-          <div
-            id="step1-dev-banner"
-            class="hidden shrink-0 rounded-[4px] border-l-4 border-l-[#B45309] bg-[#FEF9EC] px-2.5 py-1.5 text-[11.5px] text-amber-900"
-          >
-            Ontwikkelmodus: geen referentieprofielen geladen — elk gezicht gaat door naar Fase 1B.
-          </div>
-
-          <!-- Flexibele Cameracontainer (past altijd binnen resterende 100dvh ruimte!) -->
+          <!-- VAST SLOT 2 (40dvh, verankerd op vaste positie — verschuift NOOIT) -->
           <div
             id="step1-camera-frame"
-            class="relative flex-1 min-h-0 max-h-[460px] w-full bg-slate-900 rounded-[4px] overflow-hidden border border-[#D9E2EC]"
+            class="relative shrink-0 h-[40dvh] min-h-[205px] max-h-[355px] w-full bg-slate-900 rounded-[4px] overflow-hidden border border-[#D9E2EC]"
           >
             <video
               id="face-video"
@@ -423,40 +431,97 @@ import '../styles/global.css';
                 WACHTEN
               </span>
             </div>
+
+            <!-- In-frame ontwikkelbadge zodat ook dev-modus 0px layout shift heeft -->
+            <div
+              id="step1-dev-banner"
+              class="hidden absolute bottom-2 left-2 right-2 rounded-[3px] bg-amber-950/85 text-amber-100 px-2 py-1 font-mono text-[10px] pointer-events-none"
+            >
+              DEV-MODUS: geen referentieprofielen geladen
+            </div>
           </div>
 
-          <!-- Onderste Status + Telemetrie -->
-          <div class="shrink-0 space-y-1.5">
-            <div
-              id="step1-status-box"
-              class="ggz-surface px-3 py-2 text-[13.5px] font-semibold text-[#102A43] leading-snug"
-            >
-              Biometrische modellen initialiseren...
-            </div>
-
-            <div class="ggz-surface grid grid-cols-2 divide-x divide-slate-200 text-center py-1.5 font-mono">
-              <div class="px-2 flex items-center justify-between text-[11px]">
-                <span class="text-slate-500">ID:</span>
-                <span id="tel-identity" class="font-bold text-[#102A43] truncate ml-1">LADEN...</span>
+          <!-- VAST SLOT 3 (62px): Live 4-Balks Emotie-Telemetrie HUD -->
+          <div class="ggz-surface shrink-0 h-[62px] px-2.5 py-1.5 grid grid-cols-2 gap-x-3 gap-y-1.5 font-mono">
+            <!-- DROEVIG (Doelbalk) -->
+            <div class="flex flex-col justify-center">
+              <div class="flex justify-between text-[10px] leading-none mb-1">
+                <span id="emo-lbl-sad" class="font-bold text-[#00666F]">DROEVIG (DOEL)</span>
+                <span id="emo-val-sad" class="font-bold text-[#102A43]">0%</span>
               </div>
-              <div class="px-2 flex items-center justify-between text-[11px]">
-                <span class="text-slate-500">MATCH:</span>
-                <span id="tel-match" class="font-bold text-[#00666F]">--%</span>
+              <div class="w-full h-[6px] bg-slate-200 rounded-[2px] overflow-hidden">
+                <div id="emo-bar-sad" class="h-full bg-[#00666F] transition-all duration-75" style="width: 0%;"></div>
               </div>
             </div>
 
+            <!-- VROLIJK (Verboden >= 25%) -->
+            <div class="flex flex-col justify-center">
+              <div class="flex justify-between text-[10px] leading-none mb-1">
+                <span id="emo-lbl-happy" class="font-semibold text-slate-600">VROLIJK (&lt;25%)</span>
+                <span id="emo-val-happy" class="font-semibold text-slate-700">0%</span>
+              </div>
+              <div class="w-full h-[6px] bg-slate-200 rounded-[2px] overflow-hidden">
+                <div id="emo-bar-happy" class="h-full bg-slate-400 transition-all duration-75" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <!-- NEUTRAAL -->
+            <div class="flex flex-col justify-center">
+              <div class="flex justify-between text-[10px] leading-none mb-1">
+                <span class="text-slate-500">NEUTRAAL</span>
+                <span id="emo-val-neutral" class="text-slate-600">0%</span>
+              </div>
+              <div class="w-full h-[5px] bg-slate-200 rounded-[2px] overflow-hidden">
+                <div id="emo-bar-neutral" class="h-full bg-slate-500 transition-all duration-75" style="width: 0%;"></div>
+              </div>
+            </div>
+
+            <!-- BOOS -->
+            <div class="flex flex-col justify-center">
+              <div class="flex justify-between text-[10px] leading-none mb-1">
+                <span class="text-slate-500">BOOS</span>
+                <span id="emo-val-angry" class="text-slate-600">0%</span>
+              </div>
+              <div class="w-full h-[5px] bg-slate-200 rounded-[2px] overflow-hidden">
+                <div id="emo-bar-angry" class="h-full bg-[#B45309] transition-all duration-75" style="width: 0%;"></div>
+              </div>
+            </div>
+          </div>
+
+          <!-- VAST SLOT 4 (48px): Klinische Statusmelding -->
+          <div
+            id="step1-status-box"
+            class="ggz-surface shrink-0 h-[48px] px-3 py-1.5 flex items-center text-[12.5px] font-semibold text-[#102A43] leading-[16px] overflow-hidden"
+          >
+            Biometrische modellen initialiseren...
+          </div>
+
+          <!-- VAST SLOT 5 (26px): Identiteit & Match Telemetrie -->
+          <div class="ggz-surface shrink-0 h-[26px] grid grid-cols-2 divide-x divide-slate-200 items-center font-mono text-[10.5px]">
+            <div class="px-2.5 flex items-center justify-between min-w-0">
+              <span class="text-slate-500 shrink-0">ID:</span>
+              <span id="tel-identity" class="font-bold text-[#102A43] truncate ml-1.5">LADEN...</span>
+            </div>
+            <div class="px-2.5 flex items-center justify-between">
+              <span class="text-slate-500">MATCH:</span>
+              <span id="tel-match" class="font-bold text-[#00666F]">--%</span>
+            </div>
+          </div>
+
+          <!-- VAST SLOT 6 (34px): Gereserveerde Knopruimte (opacity-0 i.p.v. hidden -> CLS = 0) -->
+          <div class="relative shrink-0 h-[34px]">
             <button
               id="therapist-test-btn"
               type="button"
-              class="hidden ggz-btn w-full py-2 px-3 rounded-[4px] border border-[#00666F] bg-white text-[#00666F] font-mono text-[12px] font-semibold"
+              class="ggz-btn absolute inset-0 w-full h-full rounded-[4px] border border-[#00666F] bg-white text-[#00666F] font-mono text-[11.5px] font-semibold opacity-0 pointer-events-none transition-opacity"
             >
-              Behandelaar-testmodus: ga door als patiënt
+              Behandelaar-testmodus (T. Raaijmakers): ga door als patiënt
             </button>
 
             <button
               id="step1-fallback-btn"
               type="button"
-              class="hidden ggz-btn w-full py-2 px-3 rounded-[4px] border border-[#B45309] bg-[#FEF9EC] text-[#92400E] text-[12.5px] font-semibold"
+              class="ggz-btn absolute inset-0 w-full h-full rounded-[4px] border border-[#B45309] bg-[#FEF9EC] text-[#92400E] text-[11.5px] font-semibold opacity-0 pointer-events-none transition-opacity"
             >
               Technische storing door ernstig patiënttrauma — Stap overslaan
             </button>
@@ -464,21 +529,20 @@ import '../styles/global.css';
         </section>
 
         <!-- ========================================================= -->
-        <!-- STAP 2: KLINISCHE ANAMNESE (ANTI-UX VRAGENLIJST)          -->
+        <!-- STAP 2: KLINISCHE ANAMNESE (CLS = 0 + DUIDELIJKE FLIP)    -->
         <!-- ========================================================= -->
-        <section id="step-2" class="hidden flex-1 min-h-0 flex flex-col justify-center gap-2.5">
+        <section id="step-2" class="hidden flex flex-col justify-start gap-2.5">
           <!-- VRAAG 2.1: De Terugverende Energieslider -->
-          <div id="q2-card-1" class="ggz-surface p-4 space-y-3.5">
+          <div id="q2-card-1" class="ggz-surface p-4 space-y-3">
             <div class="flex items-center justify-between border-b border-slate-200 pb-2">
               <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
                 Anamnese • Vraag 1 van 3
               </span>
-              <span class="font-mono text-[11px] text-slate-400">Belastbaarheid</span>
+              <span class="font-mono text-[11px] text-slate-400">Dhr. T.H.M. Sterckx</span>
             </div>
 
-            <h2 class="text-[17.5px] font-bold text-[#102A43] leading-snug">
-              Geef op een schaal van 1 tot 10 aan hoeveel sociale energie u nog over heeft voor de
-              rest van deze kerstavond.
+            <h2 class="text-[17px] font-bold text-[#102A43] leading-snug">
+              Geef op een schaal van 1 tot 10 aan hoeveel sociale energie u nog over heeft voor de rest van deze kerstavond.
             </h2>
 
             <div class="bg-[#F8FAFB] border border-[#D9E2EC] rounded-[4px] p-3.5 space-y-2.5">
@@ -506,9 +570,10 @@ import '../styles/global.css';
               </div>
             </div>
 
+            <!-- Vast gereserveerd feedback-slot (68px) zodat knop nooit verspringt -->
             <div
               id="q2-1-feedback"
-              class="hidden rounded-[4px] p-2.5 text-[13.5px] leading-snug border"
+              class="h-[68px] rounded-[4px] px-3 py-2 flex items-center text-[12.5px] leading-snug border border-transparent opacity-0 pointer-events-none transition-opacity"
             ></div>
 
             <button
@@ -520,26 +585,38 @@ import '../styles/global.css';
             </button>
           </div>
 
-          <!-- VRAAG 2.2: De Achterbakse Slider -->
-          <div id="q2-card-2" class="hidden ggz-surface p-4 space-y-3.5">
+          <!-- VRAAG 2.2: De Duidelijke & Hilarische Slider-Flip -->
+          <div id="q2-card-2" class="hidden ggz-surface p-4 space-y-3 transition-colors">
             <div class="flex items-center justify-between border-b border-slate-200 pb-2">
               <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
                 Anamnese • Vraag 2 van 3
               </span>
-              <span class="font-mono text-[11px] text-slate-400">Zorgindicatie</span>
+              <!-- Vast gereserveerd labeltje voor VRAAG HERGECLASSIFICEERD (nul layout shift) -->
+              <span
+                id="q2-2-reclass-badge"
+                class="px-1.5 py-0.5 rounded-[2px] bg-[#FEF9EC] border border-[#B45309]/50 font-mono text-[10px] font-bold text-[#B45309] opacity-0 transition-opacity"
+              >
+                VRAAG HERGECLASSIFICEERD
+              </span>
             </div>
 
-            <h2 id="q2-2-question-label" class="text-[17.5px] font-bold text-[#102A43] leading-snug">
-              Hoe tevreden bent u tot nu toe over de zorgvuldigheid van dit kerstcadeau?
-            </h2>
+            <!-- Vraagkader met vaste hoogte (62px) + highlight-puls bij omslag -->
+            <div
+              id="q2-2-question-box"
+              class="h-[62px] rounded-[4px] px-2.5 py-1.5 -mx-1 flex items-center border border-transparent transition-all"
+            >
+              <h2 id="q2-2-question-label" class="text-[17px] font-bold text-[#102A43] leading-snug">
+                Hoe tevreden bent u tot nu toe over de zorgvuldigheid van dit kerstcadeau?
+              </h2>
+            </div>
 
             <div class="bg-[#F8FAFB] border border-[#D9E2EC] rounded-[4px] p-3.5 space-y-2.5">
-              <div class="flex items-baseline justify-between">
+              <div class="flex items-baseline justify-between gap-2">
                 <span id="q2-2-unit-caption" class="text-[12.5px] text-slate-600">
                   Uw inschatting:
                 </span>
-                <span id="q2-2-readout" class="font-mono text-[22px] font-bold text-[#00666F]">
-                  5,0 / 10
+                <span id="q2-2-readout" class="font-mono text-[22px] font-bold text-[#00666F] transition-colors">
+                  5 / 10
                 </span>
               </div>
 
@@ -560,9 +637,10 @@ import '../styles/global.css';
               </div>
             </div>
 
+            <!-- Vast gereserveerd feedback-slot (54px) -->
             <div
               id="q2-2-feedback"
-              class="hidden rounded-[4px] p-2.5 text-[13.5px] leading-snug border-l-4 border-l-[#00666F] bg-[#F0F9FA] text-[#102A43]"
+              class="h-[54px] rounded-[4px] px-3 py-1.5 flex items-center text-[12.5px] leading-snug border-l-4 border-l-[#00666F] bg-[#F0F9FA] text-[#102A43] opacity-0 pointer-events-none transition-opacity"
             ></div>
 
             <button
@@ -575,7 +653,7 @@ import '../styles/global.css';
           </div>
 
           <!-- VRAAG 2.3: De Kruidenpotjes-ontsnapping -->
-          <div id="q2-card-3" class="hidden ggz-surface p-4 space-y-3.5">
+          <div id="q2-card-3" class="hidden ggz-surface p-4 space-y-3">
             <div class="flex items-center justify-between border-b border-slate-200 pb-2">
               <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
                 Anamnese • Vraag 3 van 3
@@ -583,7 +661,7 @@ import '../styles/global.css';
               <span class="font-mono text-[11px] text-slate-400">Verstrekking</span>
             </div>
 
-            <h2 class="text-[17.5px] font-bold text-[#102A43] leading-snug">
+            <h2 class="text-[17px] font-bold text-[#102A43] leading-snug">
               Wilt u deze spoedintake afbreken en alsnog een set kruidenpotjes aanvragen?
             </h2>
 
@@ -595,7 +673,7 @@ import '../styles/global.css';
               Nee, zet behandeling voort
             </button>
 
-            <div class="relative h-[84px] flex items-center justify-center border border-[#D9E2EC] rounded-[4px] bg-[#F8FAFB] p-2 overflow-hidden">
+            <div class="relative h-[82px] flex items-center justify-center border border-[#D9E2EC] rounded-[4px] bg-[#F8FAFB] p-2 overflow-hidden">
               <button
                 id="q2-3-spices-btn"
                 type="button"
@@ -605,288 +683,346 @@ import '../styles/global.css';
               </button>
             </div>
 
+            <!-- Vast gereserveerd foutslot (56px) -->
             <div
               id="q2-3-error"
-              class="hidden rounded-[4px] p-2.5 text-[13.5px] font-medium leading-snug border-l-4 border-l-[#B91C1C] bg-[#FEF2F2] text-[#B91C1C]"
+              class="h-[56px] rounded-[4px] px-3 py-1.5 flex items-center text-[12.5px] font-medium leading-snug border-l-4 border-l-[#B91C1C] bg-[#FEF2F2] text-[#B91C1C] opacity-0 pointer-events-none transition-opacity"
             ></div>
           </div>
         </section>
 
         <!-- ========================================================= -->
-        <!-- STAP 3: 9,5s HARTSLAGSCAN + SAMSUNG ONE UI SENSOR         -->
+        <!-- STAP 3: BRIEFING (3A) + 14,5s FUTURISTISCHE PPG-SCAN (3B) -->
         <!-- ========================================================= -->
-        <section id="step-3" class="hidden flex-1 min-h-0 flex flex-col gap-2">
-          <!-- 1. BOVENIN: Compacte Live ECG & GSR Monitor (altijd 100% zichtbaar) -->
-          <div class="ggz-surface shrink-0 overflow-hidden">
-            <div class="px-3 py-1.5 bg-[#F8FAFB] border-b border-[#D9E2EC] flex items-center justify-between gap-2">
-              <span class="text-[10.5px] uppercase tracking-wider text-slate-500 font-semibold">
-                Autonome PPG / GSR Meting
+        <section id="step-3" class="hidden flex flex-col justify-start gap-2.5">
+          <!-- SUB-STAP 3A: Duidelijke Pre-Scan Briefingkaart -->
+          <div id="step3-briefing" class="ggz-surface p-4 space-y-3.5">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-2">
+              <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+                Onderdeel 3A • Meetprotocol
               </span>
-              <div class="flex items-center gap-3 font-mono text-[13px]">
-                <span>
-                  <span class="text-slate-400 text-[10.5px]">BPM</span>
-                  <strong id="ecg-bpm-readout" class="text-[#00666F] ml-1">--</strong>
+              <span class="font-mono text-[11px] text-[#00666F]">PPG / GSR</span>
+            </div>
+
+            <h2 class="text-[18px] font-bold text-[#102A43] leading-snug">
+              Voorbereiding Psychofysiologische Meting (PPG / GSR)
+            </h2>
+
+            <ol class="divide-y divide-slate-200 border border-[#D9E2EC] rounded-[4px] bg-[#F8FAFB] text-[14px] text-[#102A43]">
+              <li class="p-3 flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-[3px] bg-[#00666F] text-white font-mono text-[11.5px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                  1
                 </span>
-                <span class="text-slate-300">|</span>
-                <span>
-                  <span class="text-slate-400 text-[10.5px]">GSR</span>
-                  <strong id="ecg-gsr-readout" class="text-[#102A43] ml-1">--</strong>
+                <span class="leading-snug">
+                  Op het volgende scherm verschijnt een <strong>vertrouwelijke controlevraag</strong>.
                 </span>
-              </div>
-            </div>
-
-            <canvas id="ecg-canvas" class="w-full h-[136px] block"></canvas>
-          </div>
-
-          <!-- 2. MIDDEN: Compacte Controlevraag + Eenregelige Statusregel -->
-          <div class="ggz-surface shrink-0 p-3 space-y-1.5">
-            <div class="text-[10.5px] uppercase tracking-wider text-slate-500 font-semibold">
-              Controlevraag (hardop beantwoorden tijdens meting)
-            </div>
-            <p class="text-[15px] font-semibold text-[#102A43] leading-snug">
-              “Heeft u het afgelopen jaar ooit gedaan alsof u een cadeau leuk vond, terwijl u er
-              eigenlijk niks aan vond?”
-            </p>
-            <div
-              id="ecg-status-bar"
-              class="pt-1.5 border-t border-slate-100 text-[12px] font-mono font-medium text-slate-600 truncate"
-            >
-              Plaats uw duim op de ultrasone sensor en beantwoord de vraag hardop.
-            </div>
-          </div>
-
-          <!-- 3A. ONDERAAN: Authentieke Samsung One UI 7/8 Ultrasone Vingerafdruksensor -->
-          <div id="ecg-scanner-wrap" class="samsung-fp-anchor flex flex-col items-center">
-            <span
-              id="fp-hint-label"
-              class="mb-2.5 text-[12px] text-slate-500 font-medium tracking-tight pointer-events-none select-none"
-            >
-              Plaats duim op ultrasone sensor
-            </span>
-
-            <!-- Geen rechthoekig vak: puur het ronde One UI sensor-icoon (72x72) -->
-            <div
-              id="thumb-scanner-btn"
-              role="button"
-              tabindex="0"
-              aria-label="Ultrasone vingerafdruksensor"
-              oncontextmenu="return false;"
-              style="touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;"
-              class="relative w-[72px] h-[72px] rounded-full flex items-center justify-center cursor-pointer focus:outline-none"
-            >
-              <!-- Ruimer onzichtbaar aanraakoppervlak voor de duim -->
-              <div class="absolute -inset-3 rounded-full"></div>
-
-              <!-- Ultrasoon gloed- en rimpeleffect (alleen zichtbaar tijdens vingercontact) -->
-              <div id="fp-ultrasonic-fx" class="hidden absolute inset-0 pointer-events-none">
-                <div class="fp-core-glow absolute -inset-3 rounded-full"></div>
-                <div
-                  id="fp-ripple-a"
-                  class="fp-ripple-1 absolute inset-0 rounded-full border border-[#38BDF8]"
-                ></div>
-                <div
-                  id="fp-ripple-b"
-                  class="fp-ripple-2 absolute inset-0 rounded-full border border-[#00666F]/60"
-                ></div>
-              </div>
-
-              <!-- 72x72 Subtiele cirkel + vloeiende SVG voortgangsring -->
-              <svg
-                width="72"
-                height="72"
-                viewBox="0 0 72 72"
-                fill="none"
-                class="absolute inset-0 pointer-events-none"
-              >
-                <circle
-                  cx="36"
-                  cy="36"
-                  r="34"
-                  stroke="#CBD5E1"
-                  stroke-width="1.4"
-                  fill="#FFFFFF"
-                  fill-opacity="0.72"
-                />
-                <circle
-                  id="fp-progress-ring"
-                  cx="36"
-                  cy="36"
-                  r="34"
-                  transform="rotate(-90 36 36)"
-                  stroke="#00666F"
-                  stroke-width="2.4"
-                  stroke-linecap="round"
-                  stroke-dasharray="213.63"
-                  stroke-dashoffset="213.63"
-                />
-              </svg>
-
-              <!-- Minimalistisch Samsung One UI 7/8 Vingerafdruk SVG-icoon (54x54, 1.8px ronde lijnen) -->
-              <svg
-                id="fp-icon-svg"
-                width="48"
-                height="48"
-                viewBox="0 0 48 48"
-                fill="none"
-                stroke="#102A43"
-                stroke-width="1.8"
-                stroke-linecap="round"
-                class="relative z-10 pointer-events-none transition-colors duration-150"
-              >
-                <!-- Buitenste boog -->
-                <path d="M12.5 18.5C15.1 13.4 19.3 10.5 24 10.5C28.7 10.5 32.9 13.4 35.5 18.5" />
-                <!-- Tweede ring met authentieke Samsung-onderbrekingen -->
-                <path d="M10.8 25.5C10.9 22.8 11.4 20.6 12.2 19" />
-                <path d="M15.2 15.8C17.6 13.9 20.7 13.8 24 13.8C29.5 13.8 34 18.1 34.4 24.5C34.6 27.9 33.9 31.4 32.4 34.4" />
-                <!-- Derde ring -->
-                <path d="M14.2 31.8C13.4 29.2 13.5 25.8 14.3 22.8C15.5 18.8 19.4 17.2 24 17.2C27.9 17.2 30.8 19.9 31.1 24.4C31.3 27.3 30.6 30.6 29.1 33.5" />
-                <!-- Kernlijnen -->
-                <path d="M17.6 35.4C16.7 32.2 16.9 27.6 17.9 24.2C18.8 21.3 21.2 20.5 24 20.5C26.5 20.5 27.9 22.2 27.9 25.1C27.9 28.2 26.8 32.1 24.9 35.8" />
-                <path d="M21.4 37.2C20.9 33.8 21.3 29.4 22.2 25.8C22.6 24.3 23.4 23.8 24.3 24.1" />
-                <path d="M24.2 27.5C24.0 30.8 23.2 34.1 21.8 36.8" />
-              </svg>
-            </div>
-          </div>
-
-          <!-- 3B. ONDERAAN NA 9,5s: Rood GGZ-Conclusiekader (binnen 100dvh, nul scroll) -->
-          <div
-            id="ecg-result-card"
-            class="hidden mt-auto ggz-surface border-l-4 border-l-[#B91C1C] bg-[#FEF2F2] p-3.5 space-y-2.5"
-          >
-            <div class="text-[12px] uppercase tracking-wider font-bold text-[#B91C1C]">
-              Afwijkende stressrespons gedetecteerd
-            </div>
-
-            <div class="font-mono text-[12px] font-bold text-[#102A43] bg-white px-2.5 py-1.5 rounded-[3px] border border-red-200 leading-snug">
-              148 BPM • GSR +64% • Waarschijnlijkheid ontwijkend antwoord: 94,2%
-            </div>
-
-            <p class="text-[13.5px] text-red-950 leading-snug">
-              Zelfrapportage van patiënt wordt als klinisch onbetrouwbaar geclassificeerd.
-            </p>
+              </li>
+              <li class="p-3 flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-[3px] bg-[#00666F] text-white font-mono text-[11.5px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                  2
+                </span>
+                <span class="leading-snug">
+                  Plaats uw duim stevig op de <strong>ultrasone vingerafdruksensor</strong> onderaan het scherm en houd deze stil tijdens de gehele meting.
+                </span>
+              </li>
+              <li class="p-3 flex items-start gap-2.5">
+                <span class="w-5 h-5 rounded-[3px] bg-[#00666F] text-white font-mono text-[11.5px] font-bold flex items-center justify-center shrink-0 mt-0.5">
+                  3
+                </span>
+                <span class="leading-snug">
+                  <strong>Lees de controlevraag hardop voor</strong> en geef direct een eerlijk antwoord voor alle aanwezigen.
+                </span>
+              </li>
+            </ol>
 
             <button
-              id="step3-next-btn"
+              id="step3-start-scan-btn"
               type="button"
-              class="ggz-btn w-full py-2.5 px-4 rounded-[4px] font-semibold text-[15px] text-white bg-[#00666F] hover:bg-[#005259]"
+              class="ggz-btn w-full py-3 px-4 rounded-[4px] font-semibold text-[15.5px] text-white bg-[#00666F] hover:bg-[#005259]"
             >
-              Doorgaan naar spraakverificatie
+              Ik begrijp het — start meting
             </button>
+          </div>
+
+          <!-- SUB-STAP 3B: Live 14,5-seconden PPG/GSR Scan -->
+          <div id="step3-live" class="hidden flex flex-col justify-start gap-2">
+            <!-- 1. BOVENIN: Futuristische Medische ECG/GSR Monitor (144px canvas + telemetrie) -->
+            <div class="ggz-surface shrink-0 overflow-hidden">
+              <div class="px-3 py-1 bg-[#102A43] text-white flex items-center justify-between text-[10px] font-mono">
+                <span class="tracking-wider text-slate-300">BIO-OPTISCHE TELEMETRIE</span>
+                <span id="ecg-signal-badge" class="text-teal-300 font-semibold">
+                  SIGNAAL: WACHT OP CONTACT
+                </span>
+              </div>
+
+              <!-- 4 Vaste Telemetrie-cellen (BPM, SpO₂, HRV, GSR) -->
+              <div class="grid grid-cols-4 divide-x divide-[#D9E2EC] bg-[#F8FAFB] border-b border-[#D9E2EC] py-1.5 px-1 text-center font-mono">
+                <div>
+                  <div class="text-[9.5px] text-slate-400">BPM</div>
+                  <div id="ecg-bpm-readout" class="text-[13px] font-bold text-[#00666F]">--</div>
+                </div>
+                <div>
+                  <div class="text-[9.5px] text-slate-400">SpO₂</div>
+                  <div id="ecg-spo2-readout" class="text-[13px] font-bold text-[#102A43]">--</div>
+                </div>
+                <div>
+                  <div class="text-[9.5px] text-slate-400">HRV</div>
+                  <div id="ecg-hrv-readout" class="text-[13px] font-bold text-[#102A43]">--</div>
+                </div>
+                <div>
+                  <div class="text-[9.5px] text-slate-400">GSR</div>
+                  <div id="ecg-gsr-readout" class="text-[12px] font-bold text-[#102A43] truncate px-0.5">--</div>
+                </div>
+              </div>
+
+              <canvas id="ecg-canvas" class="w-full h-[144px] block"></canvas>
+            </div>
+
+            <!-- 2. MIDDEN: Omkaderde Controlevraag + Vaste 1-regelige Statusbalk -->
+            <div class="ggz-surface shrink-0 p-3 space-y-1.5">
+              <div class="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#00666F]">
+                LEES HARDOP VOOR &amp; BEANTWOORD:
+              </div>
+              <p class="text-[14.5px] font-semibold text-[#102A43] leading-snug bg-[#F8FAFB] border border-[#D9E2EC] rounded-[3px] p-2.5">
+                “Heeft u het afgelopen jaar ooit gedaan alsof u een cadeau leuk vond, terwijl u er eigenlijk niks aan vond?”
+              </p>
+              <div
+                id="ecg-status-bar"
+                class="h-[22px] flex items-center text-[11.5px] font-mono font-medium text-slate-600 truncate"
+              >
+                Plaats uw duim op de ultrasone sensor en lees de vraag hardop voor.
+              </div>
+            </div>
+
+            <!-- 3A. ONDERAAN: Samsung One UI Sensor met Scanlijn & Hartslag-Pulsgolf -->
+            <div id="ecg-scanner-wrap" class="samsung-fp-anchor flex flex-col items-center">
+              <span
+                id="fp-hint-label"
+                class="mb-2 text-[11.5px] text-slate-500 font-medium tracking-tight pointer-events-none select-none"
+              >
+                Plaats duim op ultrasone sensor
+              </span>
+
+              <div
+                id="thumb-scanner-btn"
+                role="button"
+                tabindex="0"
+                aria-label="Ultrasone vingerafdruksensor"
+                oncontextmenu="return false;"
+                style="touch-action: none; user-select: none; -webkit-user-select: none; -webkit-touch-callout: none;"
+                class="relative w-[72px] h-[72px] rounded-full flex items-center justify-center cursor-pointer focus:outline-none"
+              >
+                <div class="absolute -inset-3 rounded-full"></div>
+
+                <!-- Concentrische pulsgolf synchroon met elke hartslag -->
+                <div
+                  id="fp-beat-ring"
+                  class="hidden absolute inset-0 rounded-full border-2 border-[#00666F] pointer-events-none"
+                ></div>
+
+                <!-- Ultrasone gloed + op-en-neer gaande horizontale scanlijn -->
+                <div id="fp-ultrasonic-fx" class="hidden absolute inset-0 rounded-full overflow-hidden pointer-events-none">
+                  <div class="fp-core-glow absolute inset-0 rounded-full"></div>
+                  <div
+                    id="fp-scanline"
+                    class="fp-scanline absolute left-2 right-2 h-[2px] bg-[#38BDF8] shadow-[0_0_8px_#38BDF8]"
+                  ></div>
+                </div>
+
+                <!-- 72x72 Cirkel + Voortgangsring -->
+                <svg
+                  width="72"
+                  height="72"
+                  viewBox="0 0 72 72"
+                  fill="none"
+                  class="absolute inset-0 pointer-events-none"
+                >
+                  <circle
+                    cx="36"
+                    cy="36"
+                    r="34"
+                    stroke="#CBD5E1"
+                    stroke-width="1.4"
+                    fill="#FFFFFF"
+                    fill-opacity="0.76"
+                  />
+                  <circle
+                    id="fp-progress-ring"
+                    cx="36"
+                    cy="36"
+                    r="34"
+                    transform="rotate(-90 36 36)"
+                    stroke="#00666F"
+                    stroke-width="2.5"
+                    stroke-linecap="round"
+                    stroke-dasharray="213.63"
+                    stroke-dashoffset="213.63"
+                  />
+                </svg>
+
+                <!-- Samsung One UI 7/8 Vingerafdruk SVG -->
+                <svg
+                  id="fp-icon-svg"
+                  width="48"
+                  height="48"
+                  viewBox="0 0 48 48"
+                  fill="none"
+                  stroke="#102A43"
+                  stroke-width="1.8"
+                  stroke-linecap="round"
+                  class="relative z-10 pointer-events-none transition-colors duration-150"
+                >
+                  <path d="M12.5 18.5C15.1 13.4 19.3 10.5 24 10.5C28.7 10.5 32.9 13.4 35.5 18.5" />
+                  <path d="M10.8 25.5C10.9 22.8 11.4 20.6 12.2 19" />
+                  <path d="M15.2 15.8C17.6 13.9 20.7 13.8 24 13.8C29.5 13.8 34 18.1 34.4 24.5C34.6 27.9 33.9 31.4 32.4 34.4" />
+                  <path d="M14.2 31.8C13.4 29.2 13.5 25.8 14.3 22.8C15.5 18.8 19.4 17.2 24 17.2C27.9 17.2 30.8 19.9 31.1 24.4C31.3 27.3 30.6 30.6 29.1 33.5" />
+                  <path d="M17.6 35.4C16.7 32.2 16.9 27.6 17.9 24.2C18.8 21.3 21.2 20.5 24 20.5C26.5 20.5 27.9 22.2 27.9 25.1C27.9 28.2 26.8 32.1 24.9 35.8" />
+                  <path d="M21.4 37.2C20.9 33.8 21.3 29.4 22.2 25.8C22.6 24.3 23.4 23.8 24.3 24.1" />
+                  <path d="M24.2 27.5C24.0 30.8 23.2 34.1 21.8 36.8" />
+                </svg>
+              </div>
+            </div>
+
+            <!-- 3B. ONDERAAN NA 14,5s: Rood GGZ-Conclusiekader -->
+            <div
+              id="ecg-result-card"
+              class="hidden ggz-surface border-l-4 border-l-[#B91C1C] bg-[#FEF2F2] p-3 space-y-2"
+            >
+              <div class="text-[11.5px] uppercase tracking-wider font-bold text-[#B91C1C]">
+                Afwijkende stressrespons gedetecteerd
+              </div>
+
+              <div class="font-mono text-[11.5px] font-bold text-[#102A43] bg-white px-2.5 py-1.5 rounded-[3px] border border-red-200 leading-snug">
+                148 BPM • SpO₂ 96% • HRV 18 ms • Ontwijkend antwoord: 94,2%
+              </div>
+
+              <p class="text-[13px] text-red-950 leading-snug">
+                Zelfrapportage van Dhr. T.H.M. Sterckx wordt als klinisch onbetrouwbaar geclassificeerd.
+              </p>
+
+              <button
+                id="step3-next-btn"
+                type="button"
+                class="ggz-btn w-full py-2.5 px-4 rounded-[4px] font-semibold text-[14.5px] text-white bg-[#00666F] hover:bg-[#005259]"
+              >
+                Doorgaan naar spraakverificatie
+              </button>
+            </div>
           </div>
         </section>
 
         <!-- ========================================================= -->
-        <!-- STAP 4: MONDELINGE INSTEMMING (ANDROID SPEECH FIX)        -->
+        <!-- STAP 4: MONDELINGE INSTEMMING (CLS = 0, VASTE SLOTS)      -->
         <!-- ========================================================= -->
-        <section id="step-4" class="hidden flex-1 min-h-0 flex flex-col justify-between gap-2">
-          <div class="ggz-surface flex-1 min-h-0 flex flex-col justify-between p-3.5 gap-2.5">
-            <!-- Kop + Verklaring -->
-            <div class="shrink-0 space-y-2">
-              <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+        <section id="step-4" class="hidden flex flex-col justify-start gap-2.5">
+          <div class="ggz-surface p-3.5 space-y-2.5">
+            <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+              <span class="text-[10.5px] uppercase tracking-wider text-slate-500 font-semibold">
                 Wettelijke Spraakverificatie • Art. 7:450 BW
-              </div>
-
-              <p class="text-[14px] text-slate-700 leading-snug">
-                Druk op <strong>'Start opname'</strong> en lees onderstaande verklaring duidelijk en
-                hoorbaar voor de hele woonkamer voor:
-              </p>
-
-              <blockquote class="p-3 rounded-[4px] bg-[#F4F7F8] border-l-4 border-l-[#00666F] border border-[#D9E2EC] text-[16.5px] font-bold text-[#102A43] leading-snug">
-                “Ik erken volledig dat ik dringend professionele hulp nodig heb.”
-              </blockquote>
+              </span>
+              <span class="font-mono text-[10.5px] text-slate-400">NL-2026-STR-04</span>
             </div>
 
-            <!-- Live Ondertitelingsvenster + 8-balks Event-Equalizer -->
-            <div class="flex-1 min-h-0 flex flex-col gap-1.5">
-              <div class="shrink-0 flex items-center justify-between text-[11px] font-mono text-slate-500">
+            <p class="text-[13.5px] text-slate-700 leading-snug">
+              Druk op <strong>'Start opname'</strong> en lees onderstaande verklaring duidelijk en hoorbaar voor de gehele woonkamer voor:
+            </p>
+
+            <blockquote class="p-3 rounded-[4px] bg-[#F4F7F8] border-l-4 border-l-[#00666F] border border-[#D9E2EC] text-[16px] font-bold text-[#102A43] leading-snug">
+              “Ik erken volledig dat ik dringend professionele hulp nodig heb.”
+            </blockquote>
+
+            <!-- Vast Transcriptie-slot (90px) -->
+            <div class="space-y-1">
+              <div class="flex items-center justify-between text-[10.5px] font-mono text-slate-500">
                 <span>LIVE TRANSCRIPTIE (NL-NL)</span>
                 <span id="speech-kw-counter">Kernwoorden: 0/2</span>
               </div>
 
               <div
                 id="speech-transcript-box"
-                class="flex-1 min-h-[72px] overflow-y-auto rounded-[4px] bg-[#F8FAFB] border border-[#D9E2EC] p-2.5 font-mono text-[15px] leading-snug text-[#102A43]"
+                class="h-[88px] overflow-y-auto rounded-[4px] bg-[#F8FAFB] border border-[#D9E2EC] p-2.5 font-mono text-[14.5px] leading-snug text-[#102A43]"
               >
                 <span id="speech-final-span" class="font-semibold text-[#102A43]"></span>
                 <span id="speech-interim-span" class="text-[#00666F]"></span>
                 <span id="speech-placeholder-span" class="text-slate-400 text-[13px]">
-                  [Wachtend op spraakopname...]
+                  [Wachtend op spraakopname van Dhr. T.H.M. Sterckx...]
                 </span>
-              </div>
-
-              <!-- Diagnostische statusregel + 8-balks equalizer -->
-              <div class="shrink-0 flex items-center justify-between gap-2 pt-0.5">
-                <div class="min-w-0 flex-1">
-                  <div id="speech-status-line" class="text-[12.5px] text-slate-700 font-medium truncate">
-                    Druk op 'Start opname' om te beginnen.
-                  </div>
-                  <div id="speech-diag-code" class="font-mono text-[10.5px] text-slate-400 truncate">
-                    ASR-NL: GEREED
-                  </div>
-                </div>
-
-                <div
-                  id="speech-eq-container"
-                  class="h-8 px-2 rounded-[3px] bg-[#F4F7F8] border border-[#D9E2EC] flex items-end gap-1 py-1 shrink-0"
-                  aria-hidden="true"
-                >
-                  <div class="eq-bar w-1 bg-[#00666F] rounded-t-[1px]" style="height: 16%;"></div>
-                  <div class="eq-bar w-1 bg-[#00666F] rounded-t-[1px]" style="height: 20%;"></div>
-                  <div class="eq-bar w-1 bg-[#00666F] rounded-t-[1px]" style="height: 15%;"></div>
-                  <div class="eq-bar w-1 bg-[#00666F] rounded-t-[1px]" style="height: 22%;"></div>
-                  <div class="eq-bar w-1 bg-[#00666F] rounded-t-[1px]" style="height: 18%;"></div>
-                  <div class="eq-bar w-1 bg-[#00666F] rounded-t-[1px]" style="height: 20%;"></div>
-                  <div class="eq-bar w-1 bg-[#00666F] rounded-t-[1px]" style="height: 14%;"></div>
-                  <div class="eq-bar w-1 bg-[#00666F] rounded-t-[1px]" style="height: 12%;"></div>
-                </div>
               </div>
             </div>
 
-            <!-- Onderste Actieknoppen -->
-            <div class="shrink-0 space-y-2">
-              <button
-                id="speech-start-btn"
-                type="button"
-                class="ggz-btn w-full py-3 px-4 rounded-[4px] font-semibold text-[15.5px] text-white bg-[#00666F] hover:bg-[#005259] flex items-center justify-center gap-2"
-              >
-                <span id="speech-rec-dot" class="w-2 h-2 rounded-full bg-white"></span>
-                <span id="speech-start-label">Start opname</span>
-              </button>
+            <!-- Vaste Diagnostiek + 8-balks Equalizer rij (36px) -->
+            <div class="h-[36px] flex items-center justify-between gap-2">
+              <div class="min-w-0 flex-1">
+                <div id="speech-status-line" class="text-[12px] text-slate-700 font-medium truncate">
+                  Druk op 'Start opname' om te beginnen.
+                </div>
+                <div id="speech-diag-code" class="font-mono text-[10px] text-slate-400 truncate">
+                  ASR-NL: GEREED
+                </div>
+              </div>
 
-              <!-- Goedgekeurd-kader -->
+              <div
+                id="speech-eq-container"
+                class="h-8 px-2 rounded-[3px] bg-[#F4F7F8] border border-[#D9E2EC] flex items-end gap-1 py-1 shrink-0"
+                aria-hidden="true"
+              >
+                <div class="eq-bar w-1 bg-[#00666F] rounded-t-[1px]" style="height: 16%;"></div>
+                <div class="eq-bar w-1 bg-[#00666F] rounded-t-[1px]" style="height: 20%;"></div>
+                <div class="eq-bar w-1 bg-[#00666F] rounded-t-[1px]" style="height: 15%;"></div>
+                <div class="eq-bar w-1 bg-[#00666F] rounded-t-[1px]" style="height: 22%;"></div>
+                <div class="eq-bar w-1 bg-[#00666F] rounded-t-[1px]" style="height: 18%;"></div>
+                <div class="eq-bar w-1 bg-[#00666F] rounded-t-[1px]" style="height: 20%;"></div>
+                <div class="eq-bar w-1 bg-[#00666F] rounded-t-[1px]" style="height: 14%;"></div>
+                <div class="eq-bar w-1 bg-[#00666F] rounded-t-[1px]" style="height: 12%;"></div>
+              </div>
+            </div>
+
+            <!-- Vast Actie-slot (78px) voor Startknop OF Goedkeuringsstempel -->
+            <div class="relative h-[78px]">
+              <div id="speech-start-wrap" class="absolute inset-0 flex items-center">
+                <button
+                  id="speech-start-btn"
+                  type="button"
+                  class="ggz-btn w-full py-3 px-4 rounded-[4px] font-semibold text-[15.5px] text-white bg-[#00666F] hover:bg-[#005259] flex items-center justify-center gap-2"
+                >
+                  <span id="speech-rec-dot" class="w-2 h-2 rounded-full bg-white"></span>
+                  <span id="speech-start-label">Start opname</span>
+                </button>
+              </div>
+
               <div
                 id="speech-approved-card"
-                class="hidden rounded-[4px] border border-[#1F7A4C] border-l-4 bg-[#F2FBF6] p-2.5 space-y-2"
+                class="hidden absolute inset-0 rounded-[4px] border border-[#1F7A4C] border-l-4 bg-[#F2FBF6] px-2.5 py-2 flex flex-col justify-between"
               >
-                <div class="font-mono text-[12px] font-bold text-[#1F7A4C]">
+                <div class="font-mono text-[11px] font-bold text-[#1F7A4C] truncate">
                   ✓ MONDELINGE BEKENTENIS GEREGISTREERD &amp; GEARCHIVEERD
                 </div>
                 <button
                   id="step4-next-btn"
                   type="button"
-                  class="ggz-btn w-full py-2.5 px-4 rounded-[4px] font-semibold text-[15px] text-white bg-[#00666F] hover:bg-[#005259]"
+                  class="ggz-btn w-full py-2 px-3 rounded-[4px] font-semibold text-[14.5px] text-white bg-[#00666F] hover:bg-[#005259]"
                 >
                   Doorgaan naar heteroanamnese
                 </button>
               </div>
-
-              <!-- 10s / Fout Fallback-knop -->
-              <button
-                id="speech-fallback-btn"
-                type="button"
-                class="hidden ggz-btn w-full py-2 px-3 rounded-[4px] border border-[#B45309] bg-[#FEF9EC] text-[#92400E] text-[12.5px] font-semibold"
-              >
-                Akoestische storing — verklaring handmatig bevestigen
-              </button>
             </div>
+
+            <!-- Vast Fallback-slot (34px, opacity-0 tot 10s / fout -> CLS = 0) -->
+            <button
+              id="speech-fallback-btn"
+              type="button"
+              class="ggz-btn w-full h-[34px] px-3 rounded-[4px] border border-[#B45309] bg-[#FEF9EC] text-[#92400E] text-[12px] font-semibold opacity-0 pointer-events-none transition-opacity"
+            >
+              Akoestische storing — verklaring handmatig bevestigen
+            </button>
           </div>
         </section>
 
         <!-- ========================================================= -->
-        <!-- STAP 5: VERPLICHTE HETEROANAMNESE (ANOUK)                 -->
+        <!-- STAP 5: VERPLICHTE HETEROANAMNESE (MEVR. A. RAAIJMAKERS)  -->
         <!-- ========================================================= -->
-        <section id="step-5" class="hidden flex-1 min-h-0 flex flex-col justify-center gap-2.5">
-          <!-- Sub-stap 5A: Overdracht aan Anouk -->
+        <section id="step-5" class="hidden flex flex-col justify-start gap-2.5">
+          <!-- Sub-stap 5A: Overdracht aan Anouk Raaijmakers -->
           <div id="step5-handoff" class="ggz-surface p-4 space-y-3.5">
             <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold border-b border-slate-200 pb-2">
               Protocol Art. 8 • Verplichte Heteroanamnese
@@ -897,30 +1033,27 @@ import '../styles/global.css';
                 Zelfrapportage ongeldig verklaard
               </h2>
               <p class="text-[14.5px] text-[#102A43] leading-relaxed">
-                Op grond van de gemeten stresspiek (<strong>148 BPM</strong>) is een onafhankelijke
-                <strong>heteroanamnese</strong> vereist. Overhandig dit toestel nu aan partner /
-                wettelijk gemachtigde: <strong>Anouk</strong>.
+                Op grond van de gemeten stresspiek (<strong>148 BPM</strong>) is een onafhankelijke <strong>heteroanamnese</strong> vereist. Overhandig dit toestel nu aan partner / wettelijk referent: <strong>Mevr. A. (Anouk) Raaijmakers</strong>.
               </p>
             </div>
 
             <button
               id="step5-anouk-ready-btn"
               type="button"
-              class="ggz-btn w-full py-3 px-4 rounded-[4px] font-semibold text-[15.5px] text-white bg-[#00666F] hover:bg-[#005259]"
+              class="ggz-btn w-full py-3 px-4 rounded-[4px] font-semibold text-[15px] text-white bg-[#00666F] hover:bg-[#005259]"
             >
-              Ik ben Anouk — start objectieve beoordeling
+              Ik ben Anouk Raaijmakers — start beoordeling
             </button>
           </div>
 
-          <!-- Sub-stap 5B: Beoordeling door Anouk -->
+          <!-- Sub-stap 5B: Beoordeling door Mevr. A. (Anouk) Raaijmakers -->
           <div id="step5-vote" class="hidden ggz-surface p-4 space-y-4">
             <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold border-b border-slate-200 pb-2">
-              Referentverklaring • Partner: Anouk
+              Referentverklaring • Mevr. A. (Anouk) Raaijmakers
             </div>
 
-            <h2 class="text-[17.5px] font-bold text-[#102A43] leading-snug">
-              Bevestigt u, op basis van dagelijkse observatie, dat patiënt <strong>Thomas</strong>
-              dringend behoefte heeft aan (mogelijk twijfelachtige) therapeutische interventie?
+            <h2 class="text-[17px] font-bold text-[#102A43] leading-snug">
+              Bevestigt u, op basis van dagelijkse observatie, dat patiënt <strong>Thomas Sterckx</strong> dringend behoefte heeft aan (mogelijk twijfelachtige) therapeutische interventie?
             </h2>
 
             <div class="space-y-2.5 pt-1">
@@ -945,9 +1078,9 @@ import '../styles/global.css';
           <!-- Sub-stap 5C: Steriel Laadscherm (1,5s) -->
           <div id="step5-compiling" class="hidden ggz-surface p-6 text-center space-y-3">
             <div class="w-8 h-8 mx-auto border-3 border-[#D9E2EC] border-t-[#00666F] rounded-full animate-spin"></div>
-            <div class="text-[15.5px] font-bold text-[#102A43]">
-              Klinisch dossier samenstellen...<br />
-              <span class="text-[#00666F] font-medium">Apotheekrecept genereren via LSP...</span>
+            <div class="text-[15px] font-bold text-[#102A43]">
+              Klinisch dossier NL-2026-STR-04 samenstellen...<br />
+              <span class="text-[#00666F] font-medium">Apotheekrecept vrijgeven via LSP...</span>
             </div>
           </div>
         </section>
@@ -961,7 +1094,7 @@ import '../styles/global.css';
             <div class="bg-[#F8FAFB] border-b border-[#D9E2EC] px-4 py-3 flex items-center justify-between gap-2">
               <div>
                 <div class="text-[10.5px] uppercase tracking-wider text-slate-500 font-semibold">
-                  Landelijk Schakelpunt (LSP)
+                  Landelijk Schakelpunt (LSP) • ZorgDomein
                 </div>
                 <div class="text-[17px] font-bold text-[#102A43] leading-tight">
                   Digitaal Medisch Recept (Rx)
@@ -995,17 +1128,17 @@ import '../styles/global.css';
                   <rect x="100" y="2" width="3" height="24" fill="#102A43" />
                   <rect x="105" y="2" width="1" height="24" fill="#102A43" />
                 </svg>
-                <div class="font-mono text-[9.5px] text-slate-500">RX-2026-THM-04</div>
+                <div class="font-mono text-[9.5px] text-slate-500">NL-2026-STR-04</div>
               </div>
             </div>
 
             <div class="p-4 space-y-4">
-              <!-- Patiëntheader met Pasfoto & Stempel -->
+              <!-- Patiëntheader met Droevige Pasfoto & Officiële GGZ-Metadata -->
               <div class="flex items-start gap-3.5 pb-3.5 border-b border-slate-200">
-                <div class="relative w-[92px] h-[122px] shrink-0 rounded-[4px] border border-[#D9E2EC] bg-slate-100 overflow-hidden">
+                <div class="relative w-[94px] h-[126px] shrink-0 rounded-[4px] border border-[#D9E2EC] bg-slate-100 overflow-hidden">
                   <img
                     id="rx-mugshot-img"
-                    alt="Patiëntfoto Thomas"
+                    alt="Patiëntfoto Dhr. T.H.M. Sterckx"
                     class="hidden w-full h-full object-cover"
                   />
                   <div
@@ -1024,25 +1157,37 @@ import '../styles/global.css';
                   </div>
                 </div>
 
-                <div class="flex-1 min-w-0 space-y-1.5 text-[13.5px]">
+                <div class="flex-1 min-w-0 space-y-1.5 text-[13px]">
                   <div>
-                    <span class="text-[10.5px] uppercase tracking-wider text-slate-500 font-semibold block">
-                      Patiëntgegevens
+                    <span class="text-[10px] uppercase tracking-wider text-slate-500 font-semibold block">
+                      Patiënt
                     </span>
-                    <span class="text-[18px] font-bold text-[#102A43]">Thomas</span>
+                    <span class="text-[15.5px] font-bold text-[#102A43] leading-snug block">
+                      Dhr. T. (Thomas) H.M. Sterckx
+                    </span>
                   </div>
-                  <div class="grid grid-cols-2 gap-1 text-[12px]">
+
+                  <div class="grid grid-cols-2 gap-x-2 gap-y-1 text-[11.5px]">
                     <div>
-                      <span class="text-[10px] text-slate-500 block">Dossier</span>
-                      <span class="font-mono font-semibold text-[#102A43]">NL-2026-THM-04</span>
+                      <span class="text-[9.5px] text-slate-500 block">BSN</span>
+                      <span class="font-mono font-semibold text-[#102A43]">•••• •• 842</span>
                     </div>
                     <div>
-                      <span class="text-[10px] text-slate-500 block">Datum</span>
-                      <span class="font-medium text-[#102A43]">Kerst 2026</span>
+                      <span class="text-[9.5px] text-slate-500 block">Dossier</span>
+                      <span class="font-mono font-semibold text-[#102A43]">NL-2026-STR-04</span>
+                    </div>
+                    <div>
+                      <span class="text-[9.5px] text-slate-500 block">DBC-traject</span>
+                      <span class="font-mono font-semibold text-[#102A43]">GGZ-2026-HT</span>
+                    </div>
+                    <div>
+                      <span class="text-[9.5px] text-slate-500 block">AGB-code</span>
+                      <span class="font-mono font-semibold text-[#102A43]">94-02026-K</span>
                     </div>
                   </div>
+
                   <div class="pt-0.5">
-                    <span class="inline-block px-2 py-0.5 rounded-[3px] bg-[#F2FBF6] border border-[#1F7A4C] text-[#1F7A4C] font-mono text-[10.5px] font-bold">
+                    <span class="inline-block px-2 py-0.5 rounded-[3px] bg-[#F2FBF6] border border-[#1F7A4C] text-[#1F7A4C] font-mono text-[10px] font-bold">
                       GOEDGEKEURD VOOR UITGIFTE
                     </span>
                   </div>
@@ -1054,33 +1199,37 @@ import '../styles/global.css';
                 <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
                   Samenvatting Klinisch Onderzoek
                 </div>
-                <div class="border border-[#D9E2EC] rounded-[4px] divide-y divide-slate-200 text-[13px]">
+                <div class="border border-[#D9E2EC] rounded-[4px] divide-y divide-slate-200 text-[12.5px]">
                   <div class="flex justify-between gap-2 px-3 py-2 bg-[#F8FAFB]">
-                    <span class="text-slate-600">Biometrische match:</span>
-                    <span id="rx-match-val" class="font-mono font-semibold text-[#102A43]">94,6%</span>
+                    <span class="text-slate-600">Authenticatie:</span>
+                    <span class="font-mono font-semibold text-[#102A43]">DigiD (Niveau Hoog)</span>
                   </div>
                   <div class="flex justify-between gap-2 px-3 py-2">
-                    <span class="text-slate-600">Stressrespons-piek:</span>
+                    <span class="text-slate-600">Biometrische &amp; lijdensdruk-match:</span>
+                    <span id="rx-match-val" class="font-mono font-semibold text-[#102A43]">94,6%</span>
+                  </div>
+                  <div class="flex justify-between gap-2 px-3 py-2 bg-[#F8FAFB]">
+                    <span class="text-slate-600">Stressrespons-piek (PPG/GSR):</span>
                     <span id="rx-bpm-val" class="font-mono font-semibold text-[#B91C1C]">
                       148 BPM (Onbetrouwbaar)
                     </span>
                   </div>
-                  <div class="flex justify-between gap-2 px-3 py-2 bg-[#F8FAFB]">
+                  <div class="flex justify-between gap-2 px-3 py-2">
                     <span class="text-slate-600">Zelf opgegeven behandelbehoefte:</span>
                     <span id="rx-hours-val" class="font-mono font-semibold text-[#102A43]">
                       8,5 uur therapie / week
                     </span>
                   </div>
-                  <div class="flex justify-between gap-2 px-3 py-2">
-                    <span class="text-slate-600">Mondelinge erkenning:</span>
+                  <div class="flex justify-between gap-2 px-3 py-2 bg-[#F8FAFB]">
+                    <span class="text-slate-600">Mondelinge erkenning (Art. 7:450):</span>
                     <span class="font-mono font-semibold text-[#1F7A4C]">
                       Geregistreerd &amp; gearchiveerd
                     </span>
                   </div>
-                  <div class="flex flex-col gap-0.5 px-3 py-2 bg-[#F8FAFB]">
-                    <span class="text-slate-600">Heteroanamnese (Anouk):</span>
+                  <div class="flex flex-col gap-0.5 px-3 py-2">
+                    <span class="text-slate-600">Heteroanamnese (referent):</span>
                     <span id="rx-anouk-val" class="font-mono font-semibold text-[#00666F]">
-                      Bevestigd door partner (Anouk)
+                      Bevestigd door referent Mevr. A. (Anouk) Raaijmakers
                     </span>
                   </div>
                 </div>
@@ -1089,38 +1238,41 @@ import '../styles/global.css';
               <!-- Diagnose -->
               <div class="rounded-[4px] border-l-4 border-l-[#B45309] bg-[#FEF9EC] border border-[#F3E8C8] p-3 space-y-1">
                 <div class="text-[10.5px] uppercase tracking-wider font-bold text-[#92400E]">
-                  Vastgestelde Diagnose (DSM-KERST)
+                  Vastgestelde Diagnose (DSM-KERST • GGZ-2026-HT)
                 </div>
-                <p class="text-[14px] font-medium text-[#102A43] italic leading-snug">
-                  Acuut gebrek aan duistere humor en kwalitatieve hop; verhoogd risico op
-                  teleurstelling bij keukenkruiden.
+                <p class="text-[13.5px] font-medium text-[#102A43] italic leading-snug">
+                  Acuut gebrek aan duistere humor en kwalitatieve hop; verhoogd risico op teleurstelling bij keukenkruiden.
                 </p>
               </div>
 
               <!-- Voorgeschreven Medicatie (Rx) -->
               <div class="space-y-2">
-                <div class="flex items-center gap-2">
-                  <span class="font-serif text-[22px] font-bold text-[#00666F] leading-none">
-                    ℞
-                  </span>
-                  <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
-                    Voorgeschreven Verstrekking
+                <div class="flex items-center justify-between">
+                  <div class="flex items-center gap-2">
+                    <span class="font-serif text-[22px] font-bold text-[#00666F] leading-none">
+                      ℞
+                    </span>
+                    <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+                      Voorgeschreven Verstrekking
+                    </span>
+                  </div>
+                  <span class="font-mono text-[10.5px] text-slate-500">
+                    Behandelaar: T. Raaijmakers
                   </span>
                 </div>
 
                 <div class="rounded-[4px] border border-[#00666F] bg-[#F4F9FA] divide-y divide-[#D9E2EC]">
                   <div class="p-3 space-y-0.5">
-                    <div class="text-[15.5px] font-bold text-[#102A43] leading-snug">
+                    <div class="text-[15px] font-bold text-[#102A43] leading-snug">
                       1. 1× Horrible Therapist: Extra Horrible Edition (EN)
                     </div>
                     <div class="text-[13px] text-slate-600">
-                      <em>Dosering:</em> Na het kerstdiner. Niet aanbevolen voor lichtgeraakte
-                      schoonfamilie.
+                      <em>Dosering:</em> Na het kerstdiner. Niet aanbevolen voor lichtgeraakte schoonfamilie.
                     </div>
                   </div>
 
                   <div class="p-3 space-y-0.5">
-                    <div class="text-[15.5px] font-bold text-[#102A43] leading-snug">
+                    <div class="text-[15px] font-bold text-[#102A43] leading-snug">
                       2. Speciaalbier (vloeibare ondersteuning)
                     </div>
                     <div class="text-[13px] text-slate-600">
@@ -1132,9 +1284,8 @@ import '../styles/global.css';
             </div>
 
             <!-- Onderste Petrol Afhaalbalk -->
-            <div class="bg-[#00666F] text-white px-4 py-3 text-[14.5px] leading-snug">
-              Toon dit officiële recept aan de dienstdoende apotheker (<strong>Thijs</strong>) om uw
-              medicatie direct in ontvangst te nemen.
+            <div class="bg-[#00666F] text-white px-4 py-3 text-[14px] leading-snug">
+              Toon dit officiële recept aan de dienstdoende apotheker, <strong>T. (Thijs) Raaijmakers</strong> (AGB: <span class="font-mono">94-02026-K</span>), om uw medicatie direct in ontvangst te nemen.
             </div>
           </div>
         </section>
@@ -1187,7 +1338,9 @@ import '../styles/global.css';
         playClinicalTick,
         playMedicalError,
         playScanConfirm,
+        playSliderFlipTone,
         playStartChime,
+        stopVibration,
         vibrateDevice,
       } from '../lib/thomas/audioSynth';
       import { ClinicalEcgMonitor } from '../lib/thomas/ecgMonitor';
@@ -1206,16 +1359,27 @@ import '../styles/global.css';
         type IntakeStep,
       } from '../lib/thomas/state';
 
+      // Helper om vaste gereserveerde slots te tonen/verbergen zonder enige layout shift (CLS = 0)
+      function setSlotVisible(el: HTMLElement | null, visible: boolean, interactive = false): void {
+        if (!el) return;
+        el.classList.toggle('opacity-0', !visible);
+        el.classList.toggle('opacity-100', visible);
+        if (interactive) {
+          el.classList.toggle('pointer-events-none', !visible);
+          el.classList.toggle('pointer-events-auto', visible);
+        }
+      }
+
+      function formatCleanStepNumber(val: number): string {
+        return Number.isInteger(val) ? val.toString() : formatDutchNumber(val, 1);
+      }
+
       // =========================================================
       // 1. SYNCHRONE FULLSCREEN + CUSTOM-TAB DETECTIE + WAKE LOCK
       // =========================================================
       let wakeLockSentinel: any = null;
       let fullscreenRejected = false;
 
-      /**
-       * MOET synchroon als allereerste statement in een click-handler aangeroepen worden
-       * (vóór enige await) zodat Chrome Android de transient user activation behoudt.
-       */
       function triggerFullscreenSync(onRejected?: () => void): void {
         try {
           const doc = document as Document & { webkitFullscreenElement?: Element | null };
@@ -1257,11 +1421,9 @@ import '../styles/global.css';
         const fsSupported = Boolean(document.fullscreenEnabled ?? doc.webkitFullscreenEnabled);
 
         const fsTip = document.getElementById('step0-fs-tip');
-        if (fsTip) {
-          const isNarrowMobile = window.innerWidth <= 460;
-          const shouldShowTip = !isFs && (!fsSupported || fullscreenRejected || isNarrowMobile);
-          fsTip.classList.toggle('hidden', !shouldShowTip);
-        }
+        const isNarrowMobile = window.innerWidth <= 460;
+        const shouldShowTip = !isFs && (!fsSupported || fullscreenRejected || isNarrowMobile);
+        setSlotVisible(fsTip, shouldShowTip, false);
 
         const headerFsBtn = document.getElementById('header-fs-btn');
         if (headerFsBtn) {
@@ -1296,7 +1458,6 @@ import '../styles/global.css';
         }
       });
 
-      // Header ⛶ knop: activeer direct synchroon fullscreen (of verlaat als al fullscreen)
       document.getElementById('header-fs-btn')?.addEventListener('click', () => {
         const doc = document as Document & {
           webkitFullscreenElement?: Element | null;
@@ -1318,7 +1479,7 @@ import '../styles/global.css';
       });
 
       // =========================================================
-      // 2. VIEWPORT LOCK (STAP 0-5 ZERO-SCROLL, STAP 6 SCROLLABLE)
+      // 2. VIEWPORT LOCK & TOP-ANCHORED ROUTING
       // =========================================================
       let faceScanner: ClinicalFaceScanner | null = null;
       let ecgMonitor: ClinicalEcgMonitor | null = null;
@@ -1328,6 +1489,7 @@ import '../styles/global.css';
         faceScanner?.stop();
         ecgMonitor?.stop();
         speechVerifier?.stop();
+        stopVibration();
       }
 
       const STEP_PROGRESS_PCT: Record<IntakeStep, number> = {
@@ -1349,12 +1511,13 @@ import '../styles/global.css';
         if (appRoot && appMain) {
           if (step === 6) {
             appRoot.className = 'min-h-[100dvh] overflow-y-auto flex flex-col bg-[#F4F7F8]';
-            appMain.className = 'w-full max-w-[440px] mx-auto flex-1 flex flex-col px-3.5 py-3 gap-2.5';
+            appMain.className =
+              'w-full max-w-[440px] mx-auto flex-1 flex flex-col justify-start px-3.5 py-3 gap-3';
           } else {
             appRoot.className =
               'h-[100dvh] max-h-[100dvh] overflow-hidden flex flex-col bg-[#F4F7F8]';
             appMain.className =
-              'w-full max-w-[440px] mx-auto flex-1 min-h-0 flex flex-col px-3.5 py-2.5 gap-2';
+              'w-full max-w-[440px] mx-auto flex-1 min-h-0 flex flex-col justify-start px-3.5 py-2 gap-2.5';
           }
         }
 
@@ -1401,10 +1564,10 @@ import '../styles/global.css';
         });
 
         startBtn?.addEventListener('click', () => {
-          // 1. ALLEREERSTE STATEMENT SYNCHROON: behoudt user-gesture-token in Chrome
+          // 1. ALLEREERSTE STATEMENT SYNCHROON
           triggerFullscreenSync();
 
-          // 2. Daarna pas overige niet-blokkerende initialisatie & navigatie
+          // 2. Daarna pas overige acties
           initClinicalAudio();
           playStartChime();
           requestWakeLockSafe();
@@ -1413,15 +1576,18 @@ import '../styles/global.css';
       }
 
       // =========================================================
-      // STAP 1: FACE-API SCANNER
+      // STAP 1: GEZICHTSSCAN + LIVE 4-BALKS EMOTIE-HUD (CLS = 0)
       // =========================================================
+      let fallbackStep1Shown = false;
+
       function mountStep1(): void {
+        fallbackStep1Shown = false;
         const video = document.getElementById('face-video') as HTMLVideoElement | null;
         const canvas = document.getElementById('face-canvas') as HTMLCanvasElement | null;
         const phaseBadge = document.getElementById('step1-phase-badge');
         const instruction = document.getElementById('step1-instruction');
         const devBanner = document.getElementById('step1-dev-banner');
-        const emotionWrap = document.getElementById('step1-emotion-bar-wrap');
+        const emotionTrack = document.getElementById('step1-emotion-track');
         const emotionPct = document.getElementById('step1-emotion-pct');
         const emotionFill = document.getElementById('step1-emotion-fill');
         const cameraFrame = document.getElementById('step1-camera-frame');
@@ -1432,30 +1598,86 @@ import '../styles/global.css';
         const therapistBtn = document.getElementById('therapist-test-btn');
         const fallbackBtn = document.getElementById('step1-fallback-btn');
 
+        const emoValSad = document.getElementById('emo-val-sad');
+        const emoBarSad = document.getElementById('emo-bar-sad');
+        const emoLblSad = document.getElementById('emo-lbl-sad');
+        const emoValNeutral = document.getElementById('emo-val-neutral');
+        const emoBarNeutral = document.getElementById('emo-bar-neutral');
+        const emoValHappy = document.getElementById('emo-val-happy');
+        const emoBarHappy = document.getElementById('emo-bar-happy');
+        const emoLblHappy = document.getElementById('emo-lbl-happy');
+        const emoValAngry = document.getElementById('emo-val-angry');
+        const emoBarAngry = document.getElementById('emo-bar-angry');
+
         if (!video || !canvas) return;
 
-        fallbackBtn?.classList.add('hidden');
-        therapistBtn?.classList.add('hidden');
-        emotionWrap?.classList.add('hidden');
+        setSlotVisible(therapistBtn, false, true);
+        setSlotVisible(fallbackBtn, false, true);
 
         faceScanner = new ClinicalFaceScanner(video, canvas, {
           onUiUpdate: (ui) => {
             devBanner?.classList.toggle('hidden', !ui.showDevBanner);
-            therapistBtn?.classList.toggle('hidden', !ui.showTherapistBtn);
 
+            // Toon hoogstens 1 knop tegelijk in het vaste 34px slot
+            if (ui.showTherapistBtn) {
+              setSlotVisible(therapistBtn, true, true);
+              setSlotVisible(fallbackBtn, false, true);
+            } else {
+              setSlotVisible(therapistBtn, false, true);
+              setSlotVisible(fallbackBtn, fallbackStep1Shown, true);
+            }
+
+            // Update 4-balks Emotie-HUD live
+            const sadP = Math.round(ui.emotions.sadPct);
+            const neuP = Math.round(ui.emotions.neutralPct);
+            const hapP = Math.round(ui.emotions.happyPct);
+            const angP = Math.round(ui.emotions.angryPct);
+
+            if (emoValSad) emoValSad.textContent = `${sadP}%`;
+            if (emoBarSad) {
+              emoBarSad.style.width = `${sadP}%`;
+              emoBarSad.style.backgroundColor = ui.emotions.sadQualified ? '#1F7A4C' : '#00666F';
+            }
+            if (emoLblSad) {
+              emoLblSad.className = ui.emotions.sadQualified
+                ? 'font-bold text-[#1F7A4C]'
+                : 'font-bold text-[#00666F]';
+            }
+
+            if (emoValNeutral) emoValNeutral.textContent = `${neuP}%`;
+            if (emoBarNeutral) emoBarNeutral.style.width = `${neuP}%`;
+
+            if (emoValHappy) emoValHappy.textContent = `${hapP}%`;
+            if (emoBarHappy) {
+              emoBarHappy.style.width = `${hapP}%`;
+              emoBarHappy.style.backgroundColor = hapP >= 25 ? '#B91C1C' : '#94A3B8';
+            }
+            if (emoLblHappy) {
+              emoLblHappy.className =
+                hapP >= 25 ? 'font-bold text-[#B91C1C]' : 'font-semibold text-slate-600';
+            }
+
+            if (emoValAngry) emoValAngry.textContent = `${angP}%`;
+            if (emoBarAngry) emoBarAngry.style.width = `${angP}%`;
+
+            // Fase 1A vs Fase 1B in het vaste 74px topkader (0px verschuiving!)
             if (ui.phase === 'phase1b' || ui.phase === 'completed') {
               if (phaseBadge) {
-                phaseBadge.textContent = 'Fase 1B • Klinische stemmingskalibratie';
+                phaseBadge.textContent = 'Fase 1B • Klinische lijdensdruk-verificatie';
                 phaseBadge.className =
-                  'text-[10.5px] uppercase tracking-wider font-semibold text-[#1F7A4C]';
+                  'text-[10.5px] uppercase tracking-wider font-semibold text-[#1F7A4C] truncate';
               }
               if (instruction) {
                 instruction.innerHTML =
-                  '<strong>Kijk 3 seconden neutraal of zo ongelukkig mogelijk. Glimlachen verstoort de meting.</strong>';
+                  'Kijk 3 seconden oprecht <strong>droevig</strong> (neutraal is niet voldoende) om uw klinische lijdensdruk te verifiëren.';
               }
-              emotionWrap?.classList.remove('hidden');
+              emotionTrack?.classList.remove('opacity-35');
+              emotionTrack?.classList.add('opacity-100');
               const pctRounded = Math.round(ui.emotionProgressPct);
-              if (emotionPct) emotionPct.textContent = `${pctRounded}%`;
+              if (emotionPct) {
+                emotionPct.textContent = `${pctRounded}%`;
+                emotionPct.className = 'font-mono text-[11.5px] font-bold text-[#1F7A4C] shrink-0';
+              }
               if (emotionFill) {
                 emotionFill.style.width = `${pctRounded}%`;
                 emotionFill.style.backgroundColor =
@@ -1465,29 +1687,35 @@ import '../styles/global.css';
               if (phaseBadge) {
                 phaseBadge.textContent = 'Fase 1A • Biometrische identiteitscontrole';
                 phaseBadge.className =
-                  'text-[10.5px] uppercase tracking-wider font-semibold text-[#00666F]';
+                  'text-[10.5px] uppercase tracking-wider font-semibold text-[#00666F] truncate';
               }
               if (instruction) {
                 instruction.innerHTML =
-                  'Richt de camera op patiënt <strong>Thomas</strong> ter uitsluiting van onbevoegden.';
+                  'Richt de voorcamera op patiënt <strong>Dhr. T.H.M. Sterckx</strong> ter uitsluiting van onbevoegden.';
               }
-              emotionWrap?.classList.add('hidden');
+              emotionTrack?.classList.add('opacity-35');
+              emotionTrack?.classList.remove('opacity-100');
+              if (emotionPct) {
+                emotionPct.textContent = 'd ≤ 0.58';
+                emotionPct.className = 'font-mono text-[11px] font-bold text-slate-500 shrink-0';
+              }
+              if (emotionFill) emotionFill.style.width = '0%';
             }
 
             if (statusBox) {
               statusBox.textContent = ui.statusText;
               if (ui.statusTone === 'red') {
                 statusBox.className =
-                  'rounded-[4px] border border-[#B91C1C] border-l-4 bg-[#FEF2F2] px-3 py-2 text-[13px] font-semibold text-[#B91C1C] leading-snug';
+                  'shrink-0 h-[48px] rounded-[4px] border border-[#B91C1C] border-l-4 bg-[#FEF2F2] px-3 py-1.5 flex items-center text-[12px] font-semibold text-[#B91C1C] leading-[15.5px] overflow-hidden';
               } else if (ui.statusTone === 'green') {
                 statusBox.className =
-                  'rounded-[4px] border border-[#1F7A4C] border-l-4 bg-[#F2FBF6] px-3 py-2 text-[13px] font-semibold text-[#1F7A4C] leading-snug';
+                  'shrink-0 h-[48px] rounded-[4px] border border-[#1F7A4C] border-l-4 bg-[#F2FBF6] px-3 py-1.5 flex items-center text-[12px] font-semibold text-[#1F7A4C] leading-[15.5px] overflow-hidden';
               } else if (ui.statusTone === 'blue') {
                 statusBox.className =
-                  'rounded-[4px] border border-[#00666F] border-l-4 bg-[#F0F9FA] px-3 py-2 text-[13px] font-semibold text-[#102A43] leading-snug';
+                  'shrink-0 h-[48px] rounded-[4px] border border-[#00666F] border-l-4 bg-[#F0F9FA] px-3 py-1.5 flex items-center text-[12px] font-semibold text-[#102A43] leading-[15.5px] overflow-hidden';
               } else {
                 statusBox.className =
-                  'ggz-surface px-3 py-2 text-[13px] font-semibold text-[#102A43] leading-snug';
+                  'ggz-surface shrink-0 h-[48px] px-3 py-1.5 flex items-center text-[12px] font-semibold text-[#102A43] leading-[15.5px] overflow-hidden';
               }
             }
 
@@ -1506,7 +1734,11 @@ import '../styles/global.css';
             if (telMood) telMood.textContent = ui.moodLabel;
           },
           onShowFallback: () => {
-            fallbackBtn?.classList.remove('hidden');
+            fallbackStep1Shown = true;
+            const therapistBtnVisible = !therapistBtn?.classList.contains('opacity-0');
+            if (!therapistBtnVisible) {
+              setSlotVisible(fallbackBtn, true, true);
+            }
           },
           onComplete: () => {
             goToStep(2);
@@ -1531,7 +1763,7 @@ import '../styles/global.css';
       }
 
       // =========================================================
-      // STAP 2: ANTI-UX ANAMNESE (3 VRAGEN)
+      // STAP 2: ANAMNESE + DUIDELIJKE SLIDER-FLIP (CLS = 0)
       // =========================================================
       let q2SwappedLabel = false;
       let spicesTapCount = 0;
@@ -1545,30 +1777,45 @@ import '../styles/global.css';
         document.getElementById('q2-card-2')?.classList.add('hidden');
         document.getElementById('q2-card-3')?.classList.add('hidden');
 
+        // Reset Vraag 2.1
         const s1 = document.getElementById('q2-1-slider') as HTMLInputElement | null;
         const r1 = document.getElementById('q2-1-readout');
         const f1 = document.getElementById('q2-1-feedback');
         if (s1) s1.value = '5';
-        if (r1)
+        if (r1) {
           r1.innerHTML = '5,0 <span class="text-[13px] font-normal text-slate-500">/ 10</span>';
-        f1?.classList.add('hidden');
+        }
+        setSlotVisible(f1, false);
 
+        // Reset Vraag 2.2
         const s2 = document.getElementById('q2-2-slider') as HTMLInputElement | null;
         const l2 = document.getElementById('q2-2-question-label');
+        const qBox2 = document.getElementById('q2-2-question-box');
+        const badge2 = document.getElementById('q2-2-reclass-badge');
         const u2 = document.getElementById('q2-2-unit-caption');
         const r2 = document.getElementById('q2-2-readout');
         const f2 = document.getElementById('q2-2-feedback');
         const saveBtn2 = document.getElementById('q2-2-save-btn') as HTMLButtonElement | null;
+
         if (s2) s2.value = '5';
         if (l2) {
           l2.textContent =
             'Hoe tevreden bent u tot nu toe over de zorgvuldigheid van dit kerstcadeau?';
         }
+        if (qBox2) {
+          qBox2.className =
+            'h-[62px] rounded-[4px] px-2.5 py-1.5 -mx-1 flex items-center border border-transparent transition-all';
+        }
+        setSlotVisible(badge2, false);
         if (u2) u2.textContent = 'Uw inschatting:';
-        if (r2) r2.textContent = '5,0 / 10';
-        f2?.classList.add('hidden');
+        if (r2) {
+          r2.textContent = '5 / 10';
+          r2.className = 'font-mono text-[22px] font-bold text-[#00666F] transition-colors';
+        }
+        setSlotVisible(f2, false);
         if (saveBtn2) saveBtn2.disabled = false;
 
+        // Reset Vraag 2.3
         const spicesBtn = document.getElementById('q2-3-spices-btn') as HTMLButtonElement | null;
         const spicesErr = document.getElementById('q2-3-error');
         if (spicesBtn) {
@@ -1578,7 +1825,7 @@ import '../styles/global.css';
           spicesBtn.className =
             'ggz-btn py-2 px-3.5 rounded-[4px] font-medium text-[14px] text-[#102A43] bg-white border border-slate-300 transition-transform duration-150';
         }
-        spicesErr?.classList.add('hidden');
+        setSlotVisible(spicesErr, false);
       }
 
       function initStep2Handlers(): void {
@@ -1631,19 +1878,17 @@ import '../styles/global.css';
 
             if (f1) {
               f1.className =
-                'rounded-[4px] p-2.5 text-[13px] leading-snug border-l-4 border-l-[#00666F] bg-[#F0F9FA] text-[#102A43]';
+                'h-[68px] rounded-[4px] px-3 py-2 flex items-center text-[12px] leading-snug border-l-4 border-l-[#00666F] border border-[#D9E2EC] bg-[#F0F9FA] text-[#102A43] opacity-100 transition-opacity';
               f1.textContent =
                 'Invoer automatisch gecorrigeerd naar 3,5: opgegeven waarde wijkt statistisch ongeloofwaardig sterk af van het landelijk gemiddelde bij schoonfamiliebezoek.';
-              f1.classList.remove('hidden');
             }
           } else {
             updateState({ energyScore: startVal });
             playClinicalTick();
             if (f1) {
               f1.className =
-                'rounded-[4px] p-2.5 text-[13px] leading-snug border border-[#D9E2EC] bg-[#F8FAFB] text-[#102A43]';
+                'h-[68px] rounded-[4px] px-3 py-2 flex items-center text-[12.5px] leading-snug border border-[#D9E2EC] bg-[#F8FAFB] text-[#102A43] opacity-100 transition-opacity';
               f1.textContent = 'Geregistreerd. Dank voor uw zorgwekkende eerlijkheid.';
-              f1.classList.remove('hidden');
             }
           }
         });
@@ -1657,9 +1902,11 @@ import '../styles/global.css';
           document.getElementById('q2-card-2')?.classList.remove('hidden');
         });
 
-        // Vraag 2.2
+        // --- Vraag 2.2: Duidelijke & Hilarische Slider-Flip ---
         const s2 = document.getElementById('q2-2-slider') as HTMLInputElement | null;
         const l2 = document.getElementById('q2-2-question-label');
+        const qBox2 = document.getElementById('q2-2-question-box');
+        const badge2 = document.getElementById('q2-2-reclass-badge');
         const u2 = document.getElementById('q2-2-unit-caption');
         const r2 = document.getElementById('q2-2-readout');
         const f2 = document.getElementById('q2-2-feedback');
@@ -1668,18 +1915,33 @@ import '../styles/global.css';
         const swapQuestionToTherapy = () => {
           if (q2SwappedLabel) return;
           q2SwappedLabel = true;
+          playSliderFlipTone();
+          vibrateDevice(30);
+
           if (l2) {
             l2.textContent =
               'Hoeveel uur professionele therapie per week acht u zelf noodzakelijk?';
           }
-          if (u2) u2.textContent = 'Benodigde behandelduur:';
+          if (qBox2) {
+            qBox2.classList.remove('reclass-active');
+            void qBox2.offsetWidth;
+            qBox2.classList.add('reclass-active');
+          }
+          setSlotVisible(badge2, true);
+          if (u2) u2.textContent = 'Noodzakelijke behandelduur:';
+          if (r2) {
+            r2.className = 'font-mono text-[22px] font-extrabold text-[#B45309] transition-colors';
+          }
+          if (f2) {
+            f2.textContent = 'Zelfrapportage behandelbehoefte geregistreerd.';
+            setSlotVisible(f2, true);
+          }
         };
 
         const updateReadout2 = (val: number) => {
           if (!r2) return;
-          r2.textContent = q2SwappedLabel
-            ? `${formatDutchNumber(val, 1)} uur / week`
-            : `${formatDutchNumber(val, 1)} / 10`;
+          const numStr = formatCleanStepNumber(val);
+          r2.textContent = q2SwappedLabel ? `${numStr} uur / week` : `${numStr} / 10`;
         };
 
         s2?.addEventListener('input', () => {
@@ -1716,8 +1978,8 @@ import '../styles/global.css';
 
           if (f2) {
             f2.textContent =
-              'Lage score gedetecteerd wegens ziekte-ontkenning — behandelbehoefte normatief vastgesteld op 8,5 uur therapie per week.';
-            f2.classList.remove('hidden');
+              'Lage score gedetecteerd wegens ziekte-ontkenning — normatief vastgesteld op 8,5 uur therapie per week.';
+            setSlotVisible(f2, true);
           }
 
           window.setTimeout(() => {
@@ -1725,7 +1987,7 @@ import '../styles/global.css';
           }, 1650);
         });
 
-        // Vraag 2.3
+        // --- Vraag 2.3: Kruidenpotjes ---
         document.getElementById('q2-3-continue-btn')?.addEventListener('click', () => {
           playClinicalTick();
           goToStep(3);
@@ -1744,14 +2006,14 @@ import '../styles/global.css';
             if (spicesErr) {
               spicesErr.textContent =
                 'Fout 403: Gedroogde basilicum en paprikapoeder vallen niet onder het basispakket.';
-              spicesErr.classList.remove('hidden');
+              setSlotVisible(spicesErr, true);
             }
           } else if (spicesTapCount === 2) {
             spicesBtn.style.transform = 'translate(-46px, 14px) scale(0.68)';
             if (spicesErr) {
               spicesErr.textContent =
                 'Verzoek afgewezen door uw zorgverzekeraar (reden: ernstig gebrek aan prioriteiten).';
-              spicesErr.classList.remove('hidden');
+              setSlotVisible(spicesErr, true);
             }
           } else {
             spicesBtn.disabled = true;
@@ -1764,13 +2026,25 @@ import '../styles/global.css';
       }
 
       // =========================================================
-      // STAP 3: 9,5s HARTSLAGSCAN + SAMSUNG ONE UI SENSOR
+      // STAP 3: BRIEFING (3A) + 14,5s PPG-SCAN & LUB-DUB (3B)
       // =========================================================
-      const FP_CIRCUMFERENCE = 213.63; // 2 * Math.PI * 34
+      const FP_CIRCUMFERENCE = 213.63;
 
       function mountStep3(): void {
+        ecgMonitor?.stop();
+        document.getElementById('step3-briefing')?.classList.remove('hidden');
+        document.getElementById('step3-live')?.classList.add('hidden');
+      }
+
+      function startStep3LiveScan(): void {
+        document.getElementById('step3-briefing')?.classList.add('hidden');
+        document.getElementById('step3-live')?.classList.remove('hidden');
+
         const canvas = document.getElementById('ecg-canvas') as HTMLCanvasElement | null;
+        const signalBadge = document.getElementById('ecg-signal-badge');
         const bpmEl = document.getElementById('ecg-bpm-readout');
+        const spo2El = document.getElementById('ecg-spo2-readout');
+        const hrvEl = document.getElementById('ecg-hrv-readout');
         const gsrEl = document.getElementById('ecg-gsr-readout');
         const statusEl = document.getElementById('ecg-status-bar');
         const scannerWrap = document.getElementById('ecg-scanner-wrap');
@@ -1778,6 +2052,8 @@ import '../styles/global.css';
         const progressRing = document.getElementById('fp-progress-ring');
         const fpIconSvg = document.getElementById('fp-icon-svg');
         const ultrasonicFx = document.getElementById('fp-ultrasonic-fx');
+        const scanline = document.getElementById('fp-scanline');
+        const beatRing = document.getElementById('fp-beat-ring');
         const fpHintLabel = document.getElementById('fp-hint-label');
 
         if (!canvas) return;
@@ -1785,6 +2061,8 @@ import '../styles/global.css';
         scannerWrap?.classList.remove('hidden');
         resultCard?.classList.add('hidden');
         ultrasonicFx?.classList.add('hidden');
+        beatRing?.classList.add('hidden');
+
         if (progressRing) {
           progressRing.setAttribute('stroke-dashoffset', FP_CIRCUMFERENCE.toString());
           progressRing.setAttribute('stroke', '#00666F');
@@ -1794,17 +2072,50 @@ import '../styles/global.css';
 
         ecgMonitor = new ClinicalEcgMonitor(canvas, {
           onUpdate: (u) => {
+            if (signalBadge) {
+              signalBadge.textContent = u.signalBadgeText;
+              signalBadge.className =
+                u.statusTone === 'alarm'
+                  ? 'text-red-300 font-bold'
+                  : u.statusTone === 'warning'
+                    ? 'text-amber-300 font-semibold'
+                    : 'text-teal-300 font-semibold';
+            }
+
             if (bpmEl) {
               bpmEl.textContent = u.bpmText;
               bpmEl.className =
                 u.statusTone === 'alarm'
-                  ? 'text-[#B91C1C] font-bold ml-1'
-                  : 'text-[#00666F] font-bold ml-1';
+                  ? 'text-[13px] font-bold text-[#B91C1C]'
+                  : 'text-[13px] font-bold text-[#00666F]';
+            }
+            if (spo2El) {
+              spo2El.textContent = u.spo2Text;
+              spo2El.className =
+                u.statusTone === 'alarm'
+                  ? 'text-[13px] font-bold text-[#B91C1C]'
+                  : 'text-[13px] font-bold text-[#102A43]';
+            }
+            if (hrvEl) {
+              hrvEl.textContent = u.hrvText;
+              hrvEl.className =
+                u.statusTone === 'alarm' || u.statusTone === 'warning'
+                  ? 'text-[13px] font-bold text-[#B45309]'
+                  : 'text-[13px] font-bold text-[#102A43]';
             }
             if (gsrEl) gsrEl.textContent = u.gsrText;
 
-            // Ultrasone gloed en voortgangsring
             ultrasonicFx?.classList.toggle('hidden', !u.isPressing);
+            if (!u.isPressing) {
+              beatRing?.classList.add('hidden');
+            }
+
+            if (scanline) {
+              scanline.className =
+                u.statusTone === 'alarm'
+                  ? 'fp-scanline absolute left-2 right-2 h-[2px] bg-[#EF4444] shadow-[0_0_8px_#EF4444]'
+                  : 'fp-scanline absolute left-2 right-2 h-[2px] bg-[#38BDF8] shadow-[0_0_8px_#38BDF8]';
+            }
 
             if (progressRing) {
               const offset = FP_CIRCUMFERENCE * (1 - u.progressPct / 100);
@@ -1835,18 +2146,25 @@ import '../styles/global.css';
               statusEl.textContent = u.statusText;
               if (u.statusTone === 'alarm') {
                 statusEl.className =
-                  'pt-1.5 border-t border-slate-100 text-[12px] font-mono font-bold text-[#B91C1C] truncate';
+                  'h-[22px] flex items-center text-[11.5px] font-mono font-bold text-[#B91C1C] truncate';
               } else if (u.statusTone === 'warning') {
                 statusEl.className =
-                  'pt-1.5 border-t border-slate-100 text-[12px] font-mono font-semibold text-[#B45309] truncate';
+                  'h-[22px] flex items-center text-[11.5px] font-mono font-semibold text-[#B45309] truncate';
               } else if (u.statusTone === 'teal') {
                 statusEl.className =
-                  'pt-1.5 border-t border-slate-100 text-[12px] font-mono font-medium text-[#00666F] truncate';
+                  'h-[22px] flex items-center text-[11.5px] font-mono font-medium text-[#00666F] truncate';
               } else {
                 statusEl.className =
-                  'pt-1.5 border-t border-slate-100 text-[12px] font-mono font-medium text-slate-600 truncate';
+                  'h-[22px] flex items-center text-[11.5px] font-mono font-medium text-slate-600 truncate';
               }
             }
+          },
+          onBeat: (isAlarm) => {
+            if (!beatRing) return;
+            beatRing.classList.remove('hidden', 'fp-beat-wave');
+            beatRing.style.borderColor = isAlarm ? '#B91C1C' : '#00666F';
+            void beatRing.offsetWidth;
+            beatRing.classList.add('fp-beat-wave');
           },
           onComplete: () => {
             scannerWrap?.classList.add('hidden');
@@ -1858,6 +2176,12 @@ import '../styles/global.css';
       }
 
       function initStep3Handlers(): void {
+        document.getElementById('step3-start-scan-btn')?.addEventListener('click', () => {
+          initClinicalAudio();
+          playClinicalTick();
+          startStep3LiveScan();
+        });
+
         const thumbBtn = document.getElementById('thumb-scanner-btn');
 
         thumbBtn?.addEventListener('pointerdown', (ev) => {
@@ -1886,12 +2210,12 @@ import '../styles/global.css';
       }
 
       // =========================================================
-      // STAP 4: SPRAAKVERIFICATIE (ZONDER GETUSERMEDIA LOCK)
+      // STAP 4: SPRAAKVERIFICATIE (CLS = 0)
       // =========================================================
       function mountStep4(): void {
-        // Garandeer dat er géén actieve camerastream meer openstaat
         faceScanner?.stop();
 
+        const startWrap = document.getElementById('speech-start-wrap');
         const startBtn = document.getElementById('speech-start-btn') as HTMLButtonElement | null;
         const startLabel = document.getElementById('speech-start-label');
         const recDot = document.getElementById('speech-rec-dot');
@@ -1907,10 +2231,8 @@ import '../styles/global.css';
           document.querySelectorAll<HTMLElement>('#speech-eq-container .eq-bar')
         );
 
-        if (startBtn) {
-          startBtn.disabled = false;
-          startBtn.classList.remove('hidden');
-        }
+        startWrap?.classList.remove('hidden');
+        if (startBtn) startBtn.disabled = false;
         if (startLabel) startLabel.textContent = 'Start opname';
         if (recDot) recDot.className = 'w-2 h-2 rounded-full bg-white';
         if (finalSpan) finalSpan.textContent = '';
@@ -1920,7 +2242,7 @@ import '../styles/global.css';
         if (statusLine) statusLine.textContent = "Druk op 'Start opname' om te beginnen.";
         if (diagCode) diagCode.textContent = 'ASR-NL: GEREED';
         approvedCard?.classList.add('hidden');
-        fallbackBtn?.classList.add('hidden');
+        setSlotVisible(fallbackBtn, false, true);
 
         speechVerifier = new ClinicalSpeechVerifier({
           onUpdate: (ui) => {
@@ -1950,10 +2272,10 @@ import '../styles/global.css';
               if (recDot) recDot.className = 'w-2 h-2 rounded-full bg-red-300 animate-pulse';
             }
 
-            fallbackBtn?.classList.toggle('hidden', !ui.showFallbackBtn || ui.approved);
+            setSlotVisible(fallbackBtn, ui.showFallbackBtn && !ui.approved, true);
 
             if (ui.approved) {
-              startBtn?.classList.add('hidden');
+              startWrap?.classList.add('hidden');
               approvedCard?.classList.remove('hidden');
             }
           },
@@ -1962,7 +2284,6 @@ import '../styles/global.css';
 
       function initStep4Handlers(): void {
         document.getElementById('speech-start-btn')?.addEventListener('click', () => {
-          // Roep startRecording synchroon aan (géén AudioContext/getUserMedia ervoor!)
           speechVerifier?.startRecording();
         });
 
@@ -1978,7 +2299,7 @@ import '../styles/global.css';
       }
 
       // =========================================================
-      // STAP 5: HETEROANAMNESE DOOR ANOUK
+      // STAP 5: HETEROANAMNESE DOOR MEVR. A. (ANOUK) RAAIJMAKERS
       // =========================================================
       let step5Timer: number | null = null;
 
@@ -2052,7 +2373,7 @@ import '../styles/global.css';
         if (matchEl) matchEl.textContent = `${formatDutchNumber(s.matchConfidence, 1)}%`;
         if (bpmEl) bpmEl.textContent = `${s.peakBpm} BPM (Onbetrouwbaar)`;
         if (hoursEl) {
-          hoursEl.textContent = `${formatDutchNumber(s.therapyHours, 1)} uur therapie / week`;
+          hoursEl.textContent = `${formatCleanStepNumber(s.therapyHours)} uur therapie / week`;
         }
         if (anoukEl) {
           anoukEl.textContent = getAnoukSummaryLabel(s.anoukUrgency);

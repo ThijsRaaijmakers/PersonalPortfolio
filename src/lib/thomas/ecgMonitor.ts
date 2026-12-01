@@ -1,9 +1,19 @@
-import { playEcgPulseBeep, playMedicalError, playStressAlarm, vibrateDevice } from './audioSynth';
+import {
+  playEcgPulseBeep,
+  playMedicalError,
+  playStressAlarm,
+  stopVibration,
+  triggerLubDubHaptic,
+  vibrateDevice,
+} from './audioSynth';
 import { formatDutchNumber, updateState } from './state';
 
 export interface EcgTelemetryUpdate {
   bpmText: string;
+  spo2Text: string;
+  hrvText: string;
   gsrText: string;
+  signalBadgeText: string;
   statusText: string;
   statusTone: 'neutral' | 'teal' | 'warning' | 'alarm';
   progressPct: number;
@@ -14,10 +24,11 @@ export interface EcgTelemetryUpdate {
 
 export interface EcgMonitorCallbacks {
   onUpdate: (data: EcgTelemetryUpdate) => void;
+  onBeat?: (isAlarm: boolean) => void;
   onComplete: () => void;
 }
 
-const HOLD_DURATION_MS = 9500;
+const HOLD_DURATION_MS = 14500;
 
 /**
  * Berekent een realistische P-QRS-T golfvorm op basis van de hartslagfase [0..1).
@@ -56,7 +67,7 @@ export class ClinicalEcgMonitor {
 
   private ecgSamples: number[] = [];
   private gsrSamples: number[] = [];
-  private maxSamples = 230;
+  private maxSamples = 240;
 
   constructor(canvas: HTMLCanvasElement, callbacks: EcgMonitorCallbacks) {
     this.canvas = canvas;
@@ -79,8 +90,11 @@ export class ClinicalEcgMonitor {
 
     this.callbacks.onUpdate({
       bpmText: '--',
+      spo2Text: '--',
+      hrvText: '--',
       gsrText: '--',
-      statusText: 'Plaats uw duim op de ultrasone sensor en beantwoord de vraag hardop.',
+      signalBadgeText: 'SIGNAAL: WACHT OP CONTACT',
+      statusText: 'Plaats uw duim op de ultrasone sensor en lees de vraag hardop voor.',
       statusTone: 'neutral',
       progressPct: 0,
       isPressing: false,
@@ -95,6 +109,7 @@ export class ClinicalEcgMonitor {
   public stop(): void {
     this.active = false;
     this.pressing = false;
+    stopVibration();
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -105,23 +120,27 @@ export class ClinicalEcgMonitor {
     if (!this.active || this.completed) return;
     this.pressing = true;
     this.pressElapsedMs = 0;
-    this.beatPhase = 0.23; // Eerste R-piek volgt natuurlijk kort na contact
-    this.prevBeatPhase = 0.23;
-    // Korte, scherpe Samsung One UI haptische bevestiging
-    vibrateDevice(15);
+    this.beatPhase = 0.05;
+    this.prevBeatPhase = 0.05;
+    // Eenmalige Samsung lock-bevestiging bij aanraken; vanaf 1,5s start de lub-dub hartslag
+    vibrateDevice(25);
   }
 
   public handlePressEnd(): void {
     if (!this.active || this.completed || !this.pressing) return;
     this.pressing = false;
     this.pressElapsedMs = 0;
+    stopVibration();
     playMedicalError();
 
     this.callbacks.onUpdate({
       bpmText: '--',
+      spo2Text: '--',
+      hrvText: '--',
       gsrText: '--',
+      signalBadgeText: 'SIGNAAL: ONDERBROKEN',
       statusText:
-        'Sensorcontact verbroken — houd uw duim 9,5 seconden op de ultrasone sensor.',
+        'Sensorcontact verbroken — houd uw duim 14,5 seconden stil op de ultrasone sensor.',
       statusTone: 'warning',
       progressPct: 0,
       isPressing: false,
@@ -149,61 +168,93 @@ export class ClinicalEcgMonitor {
       const sec = this.pressElapsedMs / 1000;
       const pct = (this.pressElapsedMs / HOLD_DURATION_MS) * 100;
 
-      let statusText = 'Ultrasone PPG-sensor actief — lees de stelling rustig hardop voor...';
+      let statusText = 'Ultrasone sensor gekoppeld — basislijn meten...';
       let statusTone: EcgTelemetryUpdate['statusTone'] = 'teal';
+      let signalBadgeText = 'SIGNAAL: KALIBREREN...';
+      let spo2Val = 98;
+      let hrvVal = 64;
 
-      if (sec < 3.5) {
-        // 0.0s – 3.5s: Rustige basislijn (72–76 BPM)
-        this.currentBpm = 72 + (sec / 3.5) * 3.5 + Math.sin(sec * 2.1) * 0.6;
-        this.currentGsr = 2.4 + (sec / 3.5) * 0.14 + Math.sin(now * 0.007) * 0.025;
-        statusText = 'Ultrasone PPG-sensor actief — lees de stelling rustig hardop voor...';
+      if (sec < 2.5) {
+        // Fase 1 (0.0s – 2.5s): Acquisitie & Sensor-lock
+        this.currentBpm = 71 + (sec / 2.5) * 1.5;
+        this.currentGsr = 2.38 + (sec / 2.5) * 0.06 + Math.sin(now * 0.015) * 0.025;
+        spo2Val = 98;
+        hrvVal = 64;
+        signalBadgeText = sec < 1.5 ? 'SIGNAAL: KALIBREREN...' : 'SIGNAAL: VERGRENDELD • 98%';
+        statusText = 'Ultrasone sensor gekoppeld — basislijn meten...';
         statusTone = 'teal';
-      } else if (sec < 7.2) {
-        // 3.5s – 7.2s: Geleidelijke stijging (78 -> 96 -> 118 -> 135 BPM)
-        const t = (sec - 3.5) / 3.7;
-        this.currentBpm = 78 + t * 57;
+      } else if (sec < 6.8) {
+        // Fase 2 (2.5s – 6.8s): Rustige basislijn (70–74 BPM)
+        const t = (sec - 2.5) / 4.3;
+        this.currentBpm = 71.5 + Math.sin(sec * 1.4) * 1.6 + t * 1.2;
+        this.currentGsr = 2.44 + t * 0.1 + Math.sin(now * 0.008) * 0.025;
+        spo2Val = 98;
+        hrvVal = Math.round(64 - t * 2);
+        signalBadgeText = 'SIGNAAL: VERGRENDELD • 98%';
+        statusText = 'Stabiele basislijn — lees de vraag hardop voor en beantwoord deze...';
+        statusTone = 'teal';
+      } else if (sec < 11.5) {
+        // Fase 3 (6.8s – 11.5s): Sympathische opbouw (76 -> 132 BPM)
+        const t = (sec - 6.8) / 4.7;
+        this.currentBpm = 76 + t * 56;
         this.currentGsr =
           2.55 +
           t * 0.96 +
-          Math.sin(now * 0.022) * 0.08 +
-          Math.cos(now * 0.039) * 0.05;
-        statusText = 'Verhoogde sympathische activiteit gedetecteerd...';
+          Math.sin(now * 0.023) * 0.085 +
+          Math.cos(now * 0.041) * 0.055;
+        spo2Val = t < 0.55 ? 98 : 97;
+        hrvVal = Math.round(62 - t * 34); // 62 ms -> 28 ms
+        signalBadgeText = 'SIGNAAL: VERGRENDELD • 98%';
+        statusText = 'Verhoogde sympathische respons & micro-tremor gedetecteerd...';
         statusTone = 'warning';
       } else {
-        // 7.2s – 9.5s: Duidelijke stresspiek (138 -> 148 BPM)
-        const t = Math.min(1, (sec - 7.2) / 2.1);
-        this.currentBpm = Math.min(148, 138 + t * 10);
+        // Fase 4 (11.5s – 14.5s): Stresspiek (135 -> 148 BPM)
+        const t = Math.min(1, (sec - 11.5) / 2.6);
+        this.currentBpm = Math.min(148, 135 + t * 13);
         this.currentGsr =
           3.54 +
-          t * 0.40 +
-          Math.sin(now * 0.044) * 0.10 +
-          Math.cos(now * 0.068) * 0.06;
-        statusText = 'Afwijkende stressrespons — meting afronden...';
+          t * 0.4 +
+          Math.sin(now * 0.046) * 0.1 +
+          Math.cos(now * 0.071) * 0.065;
+        spo2Val = 96;
+        hrvVal = Math.round(26 - t * 8); // -> 18 ms
+        signalBadgeText = 'SIGNAAL: AFWIJKING (96%)';
+        statusText = 'Afwijkende stressrespons — afwijking verifiëren...';
         statusTone = 'alarm';
       }
 
-      // Advance hartslagfase
+      // Advance hartslagfase dynamisch uit actuele BPM (60000 / currentBpm ms per beat)
       const beatsPerMs = this.currentBpm / 60000;
       this.prevBeatPhase = this.beatPhase;
       this.beatPhase = (this.beatPhase + dt * beatsPerMs) % 1;
 
-      // Trigger R-piek biep + subtiele micro-trilling per hartslag
       const crossedRPeak =
         (this.prevBeatPhase < 0.305 && this.beatPhase >= 0.305) ||
         (this.prevBeatPhase > this.beatPhase && this.beatPhase >= 0.305);
 
-      if (crossedRPeak) {
+      if (crossedRPeak && sec >= 1.5) {
         playEcgPulseBeep(this.currentBpm);
-        vibrateDevice(sec >= 3.5 ? 26 : 18);
+        triggerLubDubHaptic(this.currentBpm);
+        this.callbacks.onBeat?.(sec >= 11.5);
       }
 
-      const tremor =
-        sec >= 3.5
-          ? (Math.random() - 0.5) * 0.08 * Math.min(1.2, (sec - 3.2) / 4.5)
-          : (Math.random() - 0.5) * 0.014;
-      const ecgVal = computePqrstAmplitude(this.beatPhase) + tremor;
-      const gsrNormalized = Math.max(0.08, Math.min(0.95, (this.currentGsr - 2.2) / 2.0));
+      let ecgVal = 0;
+      if (sec < 1.5) {
+        // Korte kalibratieruis die vloeiend in de zuivere P-QRS-T golf lockt
+        const lockFactor = sec / 1.5;
+        const calibNoise =
+          (1 - lockFactor) *
+          (Math.sin(now * 0.055) * 0.32 + (Math.random() - 0.5) * 0.42);
+        ecgVal = computePqrstAmplitude(this.beatPhase) * lockFactor + calibNoise;
+      } else {
+        const tremor =
+          sec >= 6.8
+            ? (Math.random() - 0.5) * 0.08 * Math.min(1.25, (sec - 6.5) / 5.5)
+            : (Math.random() - 0.5) * 0.014;
+        ecgVal = computePqrstAmplitude(this.beatPhase) + tremor;
+      }
 
+      const gsrNormalized = Math.max(0.08, Math.min(0.95, (this.currentGsr - 2.2) / 2.0));
       this.pushSamples(ecgVal, gsrNormalized);
 
       if (this.pressElapsedMs >= HOLD_DURATION_MS) {
@@ -213,12 +264,15 @@ export class ClinicalEcgMonitor {
         this.currentGsr = 3.94;
         updateState({ peakBpm: 148 });
 
-        vibrateDevice([120, 60, 120, 60, 350]);
+        vibrateDevice([140, 70, 140, 70, 400]);
         playStressAlarm();
 
         this.callbacks.onUpdate({
           bpmText: '148',
+          spo2Text: '96%',
+          hrvText: '18 ms',
           gsrText: `${formatDutchNumber(3.94, 2)} (+64%)`,
+          signalBadgeText: 'SIGNAAL: AFWIJKING VASTGELEGD',
           statusText: 'Meting afgerond — afwijkende stressrespons vastgelegd.',
           statusTone: 'alarm',
           progressPct: 100,
@@ -231,8 +285,11 @@ export class ClinicalEcgMonitor {
       }
 
       this.callbacks.onUpdate({
-        bpmText: `${Math.round(this.currentBpm)}`,
+        bpmText: sec < 1.3 ? 'KAL' : `${Math.round(this.currentBpm)}`,
+        spo2Text: sec < 1.3 ? '--%' : `${spo2Val}%`,
+        hrvText: sec < 1.3 ? '-- ms' : `${hrvVal} ms`,
         gsrText: `${formatDutchNumber(this.currentGsr, 2)} μS`,
+        signalBadgeText,
         statusText,
         statusTone,
         progressPct: pct,
@@ -241,7 +298,6 @@ export class ClinicalEcgMonitor {
         earlyReleaseWarning: false,
       });
     } else if (this.completed) {
-      // Blijf op 148 BPM doorlopen na afronding
       const beatsPerMs = 148 / 60000;
       this.beatPhase = (this.beatPhase + dt * beatsPerMs) % 1;
       const tremor = (Math.random() - 0.5) * 0.055;
@@ -249,7 +305,6 @@ export class ClinicalEcgMonitor {
       const gsrNorm = Math.max(0.76, Math.min(0.95, 0.86 + Math.sin(now * 0.03) * 0.05));
       this.pushSamples(ecgVal, gsrNorm);
     } else {
-      // Rustige standby-lijn zonder vingercontact
       const idleNoise = (Math.random() - 0.5) * 0.018;
       this.pushSamples(idleNoise, 0.12 + Math.sin(now * 0.004) * 0.01);
     }
@@ -283,7 +338,6 @@ export class ClinicalEcgMonitor {
     ctx.save();
     ctx.scale(dpr, dpr);
 
-    // Klinisch medisch millimeterpapier (#FAFCFD + zachte petrol-grijze lijnen)
     ctx.fillStyle = '#FAFCFD';
     ctx.fillRect(0, 0, cw, ch);
 
@@ -327,13 +381,12 @@ export class ClinicalEcgMonitor {
 
     ctx.font = '600 9.5px "JetBrains Mono", monospace';
     ctx.fillStyle = '#102A43';
-    ctx.fillText('ECG II (25mm/s)', 7, 12);
+    ctx.fillText('CH1 • PPG / ECG II (25mm/s)', 7, 12);
     ctx.fillStyle = '#00666F';
-    ctx.fillText('GSR / EDA (μS)', 7, splitY + 12);
+    ctx.fillText('CH2 • GSR / EDA MICRO-TREMOR (μS)', 7, splitY + 12);
 
-    const isAlarm = this.completed || (this.pressing && this.pressElapsedMs >= 7200);
+    const isAlarm = this.completed || (this.pressing && this.pressElapsedMs >= 11500);
 
-    // ECG Golfvorm
     const ecgBaselineY = splitY * 0.67;
     const ecgScaleY = splitY * 0.43;
     ctx.strokeStyle = isAlarm ? '#B91C1C' : '#00666F';
@@ -354,7 +407,6 @@ export class ClinicalEcgMonitor {
     ctx.arc(cw - 2, ecgBaselineY - lastEcg * ecgScaleY, 2.8, 0, Math.PI * 2);
     ctx.fill();
 
-    // GSR Lijn
     const gsrTop = splitY + 16;
     const gsrHeight = ch - gsrTop - 8;
     ctx.strokeStyle = isAlarm ? '#B45309' : '#102A43';

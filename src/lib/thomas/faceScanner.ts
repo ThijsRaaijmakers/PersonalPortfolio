@@ -12,6 +12,14 @@ export type ScannerPhase = 'loading' | 'phase1a' | 'phase1b' | 'completed' | 'er
 
 export type BoxTheme = 'neutral' | 'blue' | 'green' | 'red';
 
+export interface EmotionHudScores {
+  sadPct: number;
+  neutralPct: number;
+  happyPct: number;
+  angryPct: number;
+  sadQualified: boolean;
+}
+
 export interface ScannerUiUpdate {
   phase: ScannerPhase;
   statusText: string;
@@ -22,6 +30,7 @@ export interface ScannerUiUpdate {
   showTherapistBtn: boolean;
   showDevBanner: boolean;
   emotionProgressPct: number;
+  emotions: EmotionHudScores;
 }
 
 export interface FaceScannerCallbacks {
@@ -31,6 +40,7 @@ export interface FaceScannerCallbacks {
 }
 
 type FaceApiModule = typeof FaceApiTypes;
+type Phase1BProgressMode = 'idle' | 'accumulating' | 'decaying' | 'happy_reset';
 
 let faceApiMod: FaceApiModule | null = null;
 let modelsLoadedPromise: Promise<FaceApiModule> | null = null;
@@ -72,42 +82,66 @@ function minDistanceToSet(
 
 function distanceToMatchPct(distance: number): number {
   if (distance <= EUCLIDEAN_MATCH_THRESHOLD) {
-    // Map [0.18 .. 0.58] -> [99.2% .. 76.5%]
-    const norm = Math.max(0, Math.min(1, (distance - 0.18) / (EUCLIDEAN_MATCH_THRESHOLD - 0.18)));
+    const norm = Math.max(
+      0,
+      Math.min(1, (distance - 0.18) / (EUCLIDEAN_MATCH_THRESHOLD - 0.18))
+    );
     return 99.2 - norm * 22.7;
   }
-  // Map [0.58 .. 1.05] -> [52.0% .. 11.0%]
   const norm = Math.max(0, Math.min(1, (distance - EUCLIDEAN_MATCH_THRESHOLD) / 0.47));
   return 52.0 - norm * 41.0;
+}
+
+function isSadExpressionQualified(expressions: FaceApiTypes.FaceExpressions): boolean {
+  if (expressions.happy >= 0.25) return false;
+  if (expressions.sad >= 0.32) return true;
+  const maxOtherNonNeutral = Math.max(
+    expressions.angry,
+    expressions.disgusted,
+    expressions.fearful,
+    expressions.surprised,
+    expressions.happy
+  );
+  return expressions.sad >= 0.25 && expressions.sad >= maxOtherNonNeutral;
 }
 
 function translateDominantMood(expressions: FaceApiTypes.FaceExpressions): string {
   if (expressions.happy >= 0.25) {
     return 'ONGEPAST VROLIJK';
   }
+  if (isSadExpressionQualified(expressions)) {
+    return 'DROEVIG (GELDIG)';
+  }
   const entries: Array<[string, number]> = [
-    ['SOMBER', expressions.sad],
-    ['GEÏRRITEERD', expressions.angry],
+    ['BOOS / GEÏRRITEERD', expressions.angry],
     ['AFKERIG', expressions.disgusted],
     ['GESPANNEN', expressions.fearful],
-    ['GESCHROKKEN', expressions.surprised],
-    ['NEUTRAAL / MAT', expressions.neutral],
+    ['VERBAASD', expressions.surprised],
+    ['TE NEUTRAAL', expressions.neutral],
   ];
   entries.sort((a, b) => b[1] - a[1]);
   return entries[0]?.[0] ?? 'NEUTRAAL';
 }
 
 const LANDMARK_CONTOURS: Array<{ indices: number[]; closed: boolean }> = [
-  { indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], closed: false }, // kaaklijn
-  { indices: [17, 18, 19, 20, 21], closed: false }, // wenkbrauw L
-  { indices: [22, 23, 24, 25, 26], closed: false }, // wenkbrauw R
-  { indices: [27, 28, 29, 30], closed: false }, // neusbrug
-  { indices: [31, 32, 33, 34, 35], closed: false }, // neuspunt
-  { indices: [36, 37, 38, 39, 40, 41], closed: true }, // oog L
-  { indices: [42, 43, 44, 45, 46, 47], closed: true }, // oog R
-  { indices: [48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59], closed: true }, // mond buiten
-  { indices: [60, 61, 62, 63, 64, 65, 66, 67], closed: true }, // mond binnen
+  { indices: [0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16], closed: false },
+  { indices: [17, 18, 19, 20, 21], closed: false },
+  { indices: [22, 23, 24, 25, 26], closed: false },
+  { indices: [27, 28, 29, 30], closed: false },
+  { indices: [31, 32, 33, 34, 35], closed: false },
+  { indices: [36, 37, 38, 39, 40, 41], closed: true },
+  { indices: [42, 43, 44, 45, 46, 47], closed: true },
+  { indices: [48, 49, 50, 51, 52, 53, 54, 55, 56, 57, 58, 59], closed: true },
+  { indices: [60, 61, 62, 63, 64, 65, 66, 67], closed: true },
 ];
+
+const ZERO_EMOTIONS: EmotionHudScores = {
+  sadPct: 0,
+  neutralPct: 0,
+  happyPct: 0,
+  angryPct: 0,
+  sadQualified: false,
+};
 
 export class ClinicalFaceScanner {
   private video: HTMLVideoElement;
@@ -130,9 +164,12 @@ export class ClinicalFaceScanner {
 
   private emotionAccumulatedMs = 0;
   private lastFrameTimestamp = 0;
-  private faceCurrentlyValidFor1B = false;
+  private phase1bMode: Phase1BProgressMode = 'idle';
+  private smoothedEmotions: EmotionHudScores = { ...ZERO_EMOTIONS };
+
   private latestBox: { x: number; y: number; width: number; height: number } | null = null;
   private latestLandmarks: Array<{ x: number; y: number }> | null = null;
+  private lastRawFaceBox: { x: number; y: number; width: number; height: number } | null = null;
   private currentBoxTheme: BoxTheme = 'neutral';
 
   private uiState: ScannerUiUpdate = {
@@ -145,6 +182,7 @@ export class ClinicalFaceScanner {
     showTherapistBtn: false,
     showDevBanner: !HAS_ENROLLED_PROFILES,
     emotionProgressPct: 0,
+    emotions: { ...ZERO_EMOTIONS },
   };
 
   constructor(
@@ -164,6 +202,8 @@ export class ClinicalFaceScanner {
     this.confirmedInPhase1A = false;
     this.stableMatchFrames = 0;
     this.emotionAccumulatedMs = 0;
+    this.phase1bMode = 'idle';
+    this.smoothedEmotions = { ...ZERO_EMOTIONS };
     this.lastFrameTimestamp = performance.now();
 
     this.emitUi({
@@ -176,9 +216,9 @@ export class ClinicalFaceScanner {
       showTherapistBtn: false,
       showDevBanner: !HAS_ENROLLED_PROFILES,
       emotionProgressPct: 0,
+      emotions: { ...ZERO_EMOTIONS },
     });
 
-    // 15-seconden vangnet voor camera/omgevingsproblemen
     this.fallbackTimer = window.setTimeout(() => {
       if (this.active && this.phase !== 'completed') {
         this.callbacks.onShowFallback();
@@ -217,7 +257,7 @@ export class ClinicalFaceScanner {
       this.phase = 'phase1a';
       this.emitUi({
         phase: 'phase1a',
-        statusText: 'Positioneer gezicht centraal in het scanvenster.',
+        statusText: 'Positioneer uw gezicht centraal in het scanvenster.',
         statusTone: 'neutral',
         identityLabel: 'ZOEKEN...',
         matchLabel: '--%',
@@ -248,7 +288,7 @@ export class ClinicalFaceScanner {
       matchedIdentity: 'thijs',
       matchConfidence: 95.8,
     });
-    this.triggerPhase1AConfirmation('Behandelaar-testmodus (Patiëntsimulatie)', 95.8);
+    this.triggerPhase1AConfirmation('T. Raaijmakers [Testmodus Patiënt]', 95.8);
   }
 
   public stop(): void {
@@ -289,6 +329,37 @@ export class ClinicalFaceScanner {
     this.callbacks.onUiUpdate(this.uiState);
   }
 
+  private updateSmoothedEmotions(expressions: FaceApiTypes.FaceExpressions | null): EmotionHudScores {
+    if (!expressions) {
+      this.smoothedEmotions = {
+        sadPct: this.smoothedEmotions.sadPct * 0.7,
+        neutralPct: this.smoothedEmotions.neutralPct * 0.7,
+        happyPct: this.smoothedEmotions.happyPct * 0.7,
+        angryPct: this.smoothedEmotions.angryPct * 0.7,
+        sadQualified: false,
+      };
+      return this.smoothedEmotions;
+    }
+
+    const alpha = 0.5;
+    const rawSad = Math.min(100, Math.max(0, expressions.sad * 100));
+    const rawNeutral = Math.min(100, Math.max(0, expressions.neutral * 100));
+    const rawHappy = Math.min(100, Math.max(0, expressions.happy * 100));
+    const rawAngry = Math.min(100, Math.max(0, expressions.angry * 100));
+
+    this.smoothedEmotions = {
+      sadPct: this.smoothedEmotions.sadPct + (rawSad - this.smoothedEmotions.sadPct) * alpha,
+      neutralPct:
+        this.smoothedEmotions.neutralPct + (rawNeutral - this.smoothedEmotions.neutralPct) * alpha,
+      happyPct:
+        this.smoothedEmotions.happyPct + (rawHappy - this.smoothedEmotions.happyPct) * alpha,
+      angryPct:
+        this.smoothedEmotions.angryPct + (rawAngry - this.smoothedEmotions.angryPct) * alpha,
+      sadQualified: isSadExpressionQualified(expressions),
+    };
+    return this.smoothedEmotions;
+  }
+
   private loop = (): void => {
     if (!this.active) return;
 
@@ -296,17 +367,23 @@ export class ClinicalFaceScanner {
     const dt = Math.min(100, Math.max(0, now - this.lastFrameTimestamp));
     this.lastFrameTimestamp = now;
 
-    // Update 3.0s emotie-voortgangsbalk vloeiend op 60fps in Fase 1B
     if (this.phase === 'phase1b') {
       const smileCooldownActive = now - this.lastSmileViolationAt < 650;
-      if (this.faceCurrentlyValidFor1B && !smileCooldownActive) {
-        this.emotionAccumulatedMs = Math.min(3000, this.emotionAccumulatedMs + dt);
-        const pct = (this.emotionAccumulatedMs / 3000) * 100;
-        this.emitUi({ emotionProgressPct: pct });
+      if (!smileCooldownActive) {
+        if (this.phase1bMode === 'accumulating') {
+          this.emotionAccumulatedMs = Math.min(3000, this.emotionAccumulatedMs + dt);
+          const pct = (this.emotionAccumulatedMs / 3000) * 100;
+          this.emitUi({ emotionProgressPct: pct });
 
-        if (this.emotionAccumulatedMs >= 3000) {
-          this.handlePhase1BSuccess();
-          return;
+          if (this.emotionAccumulatedMs >= 3000) {
+            this.handlePhase1BSuccess();
+            return;
+          }
+        } else if (this.phase1bMode === 'decaying' && this.emotionAccumulatedMs > 0) {
+          // Zachte geleidelijke terugloop wanneer blik te neutraal is
+          this.emotionAccumulatedMs = Math.max(0, this.emotionAccumulatedMs - dt * 0.36);
+          const pct = (this.emotionAccumulatedMs / 3000) * 100;
+          this.emitUi({ emotionProgressPct: pct });
         }
       }
     }
@@ -342,22 +419,25 @@ export class ClinicalFaceScanner {
         this.latestBox = null;
         this.latestLandmarks = null;
         this.stableMatchFrames = 0;
-        this.faceCurrentlyValidFor1B = false;
+        this.phase1bMode = 'decaying';
         this.currentBoxTheme = 'neutral';
+        const emotions = this.updateSmoothedEmotions(null);
 
         if (this.phase === 'phase1a' && !this.confirmedInPhase1A) {
           this.emitUi({
-            statusText: 'Positioneer gezicht centraal in het scanvenster.',
+            statusText: 'Positioneer uw gezicht centraal in het scanvenster.',
             statusTone: 'neutral',
             identityLabel: 'GEEN GEZICHT',
             matchLabel: '--%',
             moodLabel: 'AFWACHTEN',
+            emotions,
           });
         } else if (this.phase === 'phase1b') {
           this.emitUi({
             statusText: 'Gezicht buiten beeld — houd uw gezicht centraal in het scanvenster.',
             statusTone: 'neutral',
             moodLabel: 'GEEN SIGNAAL',
+            emotions,
           });
         }
         return;
@@ -366,9 +446,8 @@ export class ClinicalFaceScanner {
       const vw = this.video.videoWidth || 1;
       const vh = this.video.videoHeight || 1;
       const cw = this.canvas.clientWidth || 320;
-      const ch = this.canvas.clientHeight || 426;
+      const ch = this.canvas.clientHeight || 320;
 
-      // Exacte object-cover + spiegel-transformatie (zodat tekst niet gespiegeld is)
       const scale = Math.max(cw / vw, ch / vh);
       const renderedW = vw * scale;
       const renderedH = vh * scale;
@@ -391,13 +470,14 @@ export class ClinicalFaceScanner {
         y: pt.y * scale + offsetY,
       }));
 
+      const emotions = this.updateSmoothedEmotions(result.expressions);
       const moodStr = translateDominantMood(result.expressions);
       const appState = getState();
 
       if (this.phase === 'phase1a') {
-        this.evaluatePhase1A(result.descriptor, moodStr, appState.therapistTestMode);
+        this.evaluatePhase1A(result.descriptor, moodStr, emotions, appState.therapistTestMode);
       } else if (this.phase === 'phase1b') {
-        this.evaluatePhase1B(result.expressions, moodStr, rawBox);
+        this.evaluatePhase1B(result.expressions, moodStr, emotions, rawBox);
       }
     } catch (err) {
       console.warn('[MijnGGZ FaceScanner] Inference tick fout:', err);
@@ -409,27 +489,29 @@ export class ClinicalFaceScanner {
   private evaluatePhase1A(
     descriptor: Float32Array,
     moodStr: string,
+    emotions: EmotionHudScores,
     therapistTestMode: boolean
   ): void {
     if (this.confirmedInPhase1A) {
       this.currentBoxTheme = 'green';
+      this.emitUi({ emotions, moodLabel: moodStr });
       return;
     }
 
-    // Ontwikkelmodus wanneer faceProfiles.ts nog niet ge-enrolled is
     if (!HAS_ENROLLED_PROFILES) {
       this.stableMatchFrames += 1;
       this.currentBoxTheme = 'green';
       this.emitUi({
         statusText: 'Gezicht gedetecteerd (Ontwikkelmodus actief) — kalibreren...',
         statusTone: 'green',
-        identityLabel: 'THOMAS (DEV)',
+        identityLabel: 'T.H.M. STERCKX (DEV)',
         matchLabel: '96,4%',
         moodLabel: moodStr,
+        emotions,
       });
       if (this.stableMatchFrames >= 3) {
         updateState({ matchedIdentity: 'dev_bypass', matchConfidence: 96.4 });
-        this.triggerPhase1AConfirmation('Thomas', 96.4);
+        this.triggerPhase1AConfirmation('Dhr. T.H.M. Sterckx', 96.4);
       }
       return;
     }
@@ -440,16 +522,14 @@ export class ClinicalFaceScanner {
     const bestDist = Math.min(thomasDist, thijsDist);
     const matchPct = distanceToMatchPct(bestDist);
 
-    // 1. Testmodus door behandelaar geactiveerd
     if (therapistTestMode) {
       this.currentBoxTheme = 'green';
       const pct = Math.max(88.4, matchPct);
       updateState({ matchedIdentity: 'thijs', matchConfidence: pct });
-      this.triggerPhase1AConfirmation('Thomas [Testmodus]', pct);
+      this.triggerPhase1AConfirmation('T. Raaijmakers [Testmodus]', pct);
       return;
     }
 
-    // 2. Onbekend gezicht (bijv. Anouk of ander familielid)
     if (bestDist > EUCLIDEAN_MATCH_THRESHOLD) {
       this.stableMatchFrames = 0;
       this.currentBoxTheme = 'red';
@@ -462,17 +542,17 @@ export class ClinicalFaceScanner {
       }
 
       this.emitUi({
-        statusText: `TOEGANG GEWEIGERD: Onbevoegde gedetecteerd (Match: ${roundedPct}%). Overhandig toestel aan patiënt Thomas.`,
+        statusText: `TOEGANG GEWEIGERD: Onbevoegde gedetecteerd (${roundedPct}%). Overhandig toestel aan Dhr. T.H.M. Sterckx.`,
         statusTone: 'red',
         identityLabel: 'ONBEVOEGDE',
         matchLabel: `${roundedPct}%`,
         moodLabel: moodStr,
         showTherapistBtn: false,
+        emotions,
       });
       return;
     }
 
-    // 3. Thijs (Dienstdoend Apotheker) herkend
     if (thijsDist <= EUCLIDEAN_MATCH_THRESHOLD && thijsDist < thomasDist) {
       this.stableMatchFrames = 0;
       this.currentBoxTheme = 'blue';
@@ -480,33 +560,34 @@ export class ClinicalFaceScanner {
 
       this.emitUi({
         statusText:
-          'BEHANDELAAR HERKEND: Thijs (Dienstdoend Apotheker). Blijf buiten beeld tijdens patiëntscan.',
+          'BEHANDELAAR HERKEND: T. (Thijs) Raaijmakers. Blijf buiten beeld tijdens patiëntscan.',
         statusTone: 'blue',
-        identityLabel: 'THIJS (BEHANDELAAR)',
+        identityLabel: 'T. RAAIJMAKERS (APOTH.)',
         matchLabel: `${thijsPct}%`,
         moodLabel: moodStr,
         showTherapistBtn: true,
+        emotions,
       });
       return;
     }
 
-    // 4. Patiënt Thomas herkend!
     this.stableMatchFrames += 1;
     this.currentBoxTheme = 'green';
     const thomasPct = distanceToMatchPct(thomasDist);
 
     this.emitUi({
-      statusText: `Biometrische vector verifiëren: Thomas (${formatDutchNumber(thomasPct, 1)}%)...`,
+      statusText: `Biometrische vector verifiëren: Dhr. T.H.M. Sterckx (${formatDutchNumber(thomasPct, 1)}%)...`,
       statusTone: 'green',
-      identityLabel: 'THOMAS',
+      identityLabel: 'T.H.M. STERCKX',
       matchLabel: `${formatDutchNumber(thomasPct, 1)}%`,
       moodLabel: moodStr,
       showTherapistBtn: false,
+      emotions,
     });
 
     if (this.stableMatchFrames >= 2) {
       updateState({ matchedIdentity: 'thomas', matchConfidence: thomasPct });
-      this.triggerPhase1AConfirmation('Thomas', thomasPct);
+      this.triggerPhase1AConfirmation('Dhr. T. (Thomas) H.M. Sterckx', thomasPct);
     }
   }
 
@@ -520,12 +601,11 @@ export class ClinicalFaceScanner {
     this.emitUi({
       statusText: `IDENTITEIT BEVESTIGD: ${displayName} (Match: ${pctStr}%).`,
       statusTone: 'green',
-      identityLabel: 'THOMAS (BEVESTIGD)',
+      identityLabel: 'T.H.M. STERCKX',
       matchLabel: `${pctStr}%`,
       showTherapistBtn: false,
     });
 
-    // Reset 15s fallback timer zodat Fase 1B alle ruimte krijgt (met nieuw 20s vangnet)
     if (this.fallbackTimer !== null) {
       clearTimeout(this.fallbackTimer);
     }
@@ -533,35 +613,36 @@ export class ClinicalFaceScanner {
       if (this.active && this.phase !== 'completed') {
         this.callbacks.onShowFallback();
       }
-    }, 20000);
+    }, 25000);
 
     this.phaseTransitionTimer = window.setTimeout(() => {
       if (!this.active) return;
       this.phase = 'phase1b';
       this.emotionAccumulatedMs = 0;
-      this.faceCurrentlyValidFor1B = false;
+      this.phase1bMode = 'idle';
       this.emitUi({
         phase: 'phase1b',
-        statusText: 'Houd uw gezicht neutraal of zorgelijk voor de 3-seconden basislijnmeting...',
+        statusText:
+          'Gezichtsuitdrukking te neutraal — kijk merkbaar droeviger voor de camera.',
         statusTone: 'blue',
         emotionProgressPct: 0,
       });
     }, 1200);
   }
 
-  private lastRawFaceBox: { x: number; y: number; width: number; height: number } | null = null;
-
   private evaluatePhase1B(
     expressions: FaceApiTypes.FaceExpressions,
     moodStr: string,
+    emotions: EmotionHudScores,
     rawBox: { x: number; y: number; width: number; height: number }
   ): void {
     this.lastRawFaceBox = rawBox;
     const now = performance.now();
 
+    // 1. Glimlach-straf (happy >= 0.25) -> harde reset naar 0%
     if (expressions.happy >= 0.25) {
       this.emotionAccumulatedMs = 0;
-      this.faceCurrentlyValidFor1B = false;
+      this.phase1bMode = 'happy_reset';
       this.lastSmileViolationAt = now;
       this.currentBoxTheme = 'red';
 
@@ -572,35 +653,51 @@ export class ClinicalFaceScanner {
       }
 
       this.emitUi({
-        statusText:
-          'METING AFGEBROKEN: Ongepaste kerstvrolijkheid gedetecteerd. Houd uw gezicht in de plooi.',
+        statusText: 'METING AFGEBROKEN: Ongepaste vrolijkheid gedetecteerd. Kijk droevig.',
         statusTone: 'red',
         moodLabel: moodStr,
         emotionProgressPct: 0,
+        emotions,
       });
       return;
     }
 
     if (now - this.lastSmileViolationAt < 650) {
+      this.emitUi({ emotions, moodLabel: moodStr });
       return;
     }
 
-    this.faceCurrentlyValidFor1B = true;
-    this.currentBoxTheme = 'green';
+    // 2. Oprechte droefheid gedetecteerd (sad >= 0.32 of sad hoogste niet-neutrale emotie >= 0.25)
+    if (isSadExpressionQualified(expressions)) {
+      this.phase1bMode = 'accumulating';
+      this.currentBoxTheme = 'green';
+      this.emitUi({
+        statusText: 'Oprechte lijdensdruk gedetecteerd — houd deze droevige blik vast...',
+        statusTone: 'green',
+        moodLabel: moodStr,
+        emotions,
+      });
+      return;
+    }
+
+    // 3. Te neutraal -> zachte decay
+    this.phase1bMode = 'decaying';
+    this.currentBoxTheme = 'blue';
     this.emitUi({
-      statusText: 'Klinische ernst gedetecteerd — houd dit gezicht vast...',
-      statusTone: 'green',
+      statusText: 'Gezichtsuitdrukking te neutraal — kijk merkbaar droeviger voor de camera.',
+      statusTone: 'blue',
       moodLabel: moodStr,
+      emotions,
     });
   }
 
   private handlePhase1BSuccess(): void {
     if (this.phase === 'completed') return;
     this.phase = 'completed';
-    this.faceCurrentlyValidFor1B = false;
+    this.phase1bMode = 'idle';
     this.currentBoxTheme = 'green';
 
-    // Maak stiekem een niet-gespiegelde klinische pasfoto op offscreen canvas
+    // Maak exact op het droevige moment de stiekeme EPD-pasfoto
     const mugshot = this.captureClinicalMugshot();
     if (mugshot) {
       updateState({ mugshotDataUrl: mugshot });
@@ -611,14 +708,13 @@ export class ClinicalFaceScanner {
 
     this.emitUi({
       phase: 'completed',
-      statusText: 'BASISLIJN VASTGELEGD: Klinisch dossier bijgewerkt.',
+      statusText: 'LIJDENSDRUK VASTGELEGD: Klinisch dossier bijgewerkt.',
       statusTone: 'green',
       emotionProgressPct: 100,
     });
 
     this.drawOverlay();
 
-    // Stop camerastream netjes en ga na 0,8s door naar Stap 2
     if (this.stream) {
       try {
         this.stream.getTracks().forEach((t) => t.stop());
@@ -641,7 +737,7 @@ export class ClinicalFaceScanner {
       if (!vw || !vh) return null;
 
       const outW = 360;
-      const outH = 480; // 3:4 pasfoto-ratio
+      const outH = 480;
       const offscreen = document.createElement('canvas');
       offscreen.width = outW;
       offscreen.height = outH;
@@ -657,7 +753,6 @@ export class ClinicalFaceScanner {
         const fb = this.lastRawFaceBox;
         const cx = fb.x + fb.width / 2;
         const cy = fb.y + fb.height * 0.46;
-        // Ruime pasfoto-uitsnede rond hoofd en schouders
         const targetH = Math.min(vh, Math.max(fb.height * 2.35, vh * 0.55));
         const targetW = Math.min(vw, targetH * 0.75);
         sh = targetW / 0.75;
@@ -665,7 +760,6 @@ export class ClinicalFaceScanner {
         sx = Math.max(0, Math.min(vw - sw, cx - sw / 2));
         sy = Math.max(0, Math.min(vh - sh, cy - sh * 0.45));
       } else {
-        // Center crop 3:4
         if (vw / vh > 0.75) {
           sh = vh;
           sw = vh * 0.75;
@@ -677,7 +771,6 @@ export class ClinicalFaceScanner {
         }
       }
 
-      // Niet gespiegeld getekend voor authentiek EPD-pasfoto-effect
       ctx.drawImage(this.video, sx, sy, sw, sh, 0, 0, outW, outH);
       return offscreen.toDataURL('image/jpeg', 0.86);
     } catch {
@@ -703,14 +796,13 @@ export class ClinicalFaceScanner {
     ctx.scale(dpr, dpr);
     ctx.clearRect(0, 0, cw, ch);
 
-    // Subtiel medisch vizierkader wanneer er nog geen gezicht is
     if (!this.latestBox) {
-      const gw = cw * 0.62;
-      const gh = ch * 0.60;
+      const gw = cw * 0.56;
+      const gh = ch * 0.64;
       const gx = (cw - gw) / 2;
       const gy = (ch - gh) / 2;
-      ctx.strokeStyle = 'rgba(255, 255, 255, 0.45)';
-      ctx.lineWidth = 1.5;
+      ctx.strokeStyle = 'rgba(255, 255, 255, 0.42)';
+      ctx.lineWidth = 1.4;
       ctx.setLineDash([6, 6]);
       ctx.strokeRect(gx, gy, gw, gh);
       ctx.restore();
@@ -742,11 +834,10 @@ export class ClinicalFaceScanner {
 
     const colors = palette[this.currentBoxTheme];
 
-    // 1. 68 Facial Landmarks tekenen (fijne klinische mesh)
     if (this.latestLandmarks && this.latestLandmarks.length === 68) {
       const pts = this.latestLandmarks;
       ctx.strokeStyle = colors.landmark;
-      ctx.lineWidth = 1.25;
+      ctx.lineWidth = 1.2;
 
       for (const contour of LANDMARK_CONTOURS) {
         ctx.beginPath();
@@ -763,43 +854,39 @@ export class ClinicalFaceScanner {
       ctx.fillStyle = '#FFFFFF';
       for (const p of pts) {
         ctx.beginPath();
-        ctx.arc(p.x, p.y, 1.35, 0, Math.PI * 2);
+        ctx.arc(p.x, p.y, 1.3, 0, Math.PI * 2);
         ctx.fill();
       }
     }
 
-    // 2. Bounding box met medische hoek-brackets
     const pad = 10;
     const bx = this.latestBox.x - pad;
     const by = this.latestBox.y - pad;
     const bw = this.latestBox.width + pad * 2;
     const bh = this.latestBox.height + pad * 2;
-    const corner = Math.max(16, Math.min(28, bw * 0.16));
+    const corner = Math.max(15, Math.min(26, bw * 0.16));
 
-    // Subtiel kader
     ctx.strokeStyle = colors.glow;
-    ctx.lineWidth = 1.25;
+    ctx.lineWidth = 1.2;
     ctx.strokeRect(bx, by, bw, bh);
 
-    // Strakke hoek-brackets
     ctx.strokeStyle = colors.main;
-    ctx.lineWidth = 3.2;
+    ctx.lineWidth = 3.0;
     ctx.lineCap = 'square';
 
     ctx.beginPath();
-    // Linksboven
     ctx.moveTo(bx, by + corner);
     ctx.lineTo(bx, by);
     ctx.lineTo(bx + corner, by);
-    // Rechtsboven
+
     ctx.moveTo(bx + bw - corner, by);
     ctx.lineTo(bx + bw, by);
     ctx.lineTo(bx + bw, by + corner);
-    // Linksonder
+
     ctx.moveTo(bx, by + bh - corner);
     ctx.lineTo(bx, by + bh);
     ctx.lineTo(bx + corner, by + bh);
-    // Rechtsonder
+
     ctx.moveTo(bx + bw - corner, by + bh);
     ctx.lineTo(bx + bw, by + bh);
     ctx.lineTo(bx + bw, by + bh - corner);
