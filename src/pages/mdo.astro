@@ -130,7 +130,7 @@ import '../styles/global.css';
                   id="mdo-name-input"
                   type="text"
                   autocomplete="given-name"
-                  placeholder="Bijv. Manuel, Mary, Anouk of Jesse"
+                  placeholder="Vul uw voornaam in..."
                   class="w-full px-3.5 py-3 rounded-[4px] bg-white border border-[#94A3B8] focus:border-[#00666F] focus:ring-2 focus:ring-[#00666F]/20 outline-none text-[16.5px] text-[#102A43]"
                 />
               </div>
@@ -655,6 +655,9 @@ import '../styles/global.css';
       });
 
       document.getElementById('mdo-logout-btn')?.addEventListener('click', () => {
+        if (activeProfile) {
+          client.sendParticipantLeave(activeProfile.memberId);
+        }
         saveSessionProfile(null);
         clearLocalVotesAndSignature();
         renderParticipantScreen();

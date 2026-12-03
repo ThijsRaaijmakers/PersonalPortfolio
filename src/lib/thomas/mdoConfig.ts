@@ -22,6 +22,21 @@ export interface MdoMemberProfile {
   bigCode: string;
   avatarUrl: string;
   initials: string;
+  joinedAt?: number;
+}
+
+/**
+ * Geeft aangemelde MDO-deelnemers deterministisch terug op volgorde van binnenkomst (`joinedAt`).
+ */
+export function getOrderedParticipants(
+  participantsMap: Record<string, MdoMemberProfile>
+): MdoMemberProfile[] {
+  return Object.values(participantsMap).sort((a, b) => {
+    const ta = typeof a.joinedAt === 'number' ? a.joinedAt : Number.MAX_SAFE_INTEGER;
+    const tb = typeof b.joinedAt === 'number' ? b.joinedAt : Number.MAX_SAFE_INTEGER;
+    if (ta !== tb) return ta - tb;
+    return a.memberId.localeCompare(b.memberId);
+  });
 }
 
 export interface MdoRoundOption {

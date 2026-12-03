@@ -105,6 +105,12 @@ export function playClinicalTick(): void {
   scheduleTone(1180, 0.0, 0.03, 'sine', 0.05);
 }
 
+/** Zachte klinische registratie-biep wanneer een behandelaar live in de MDO-lobby verschijnt */
+export function playParticipantJoinBeep(): void {
+  scheduleTone(880.0, 0.0, 0.065, 'sine', 0.09);
+  scheduleTone(1174.66, 0.07, 0.12, 'sine', 0.11);
+}
+
 /** Positieve medische scan-/verificatiebevestiging */
 export function playScanConfirm(): void {
   scheduleTone(987.77, 0.0, 0.08, 'sine', 0.12);

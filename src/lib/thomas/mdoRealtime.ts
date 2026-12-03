@@ -28,6 +28,7 @@ export type MdoConnectionStatus = 'connecting' | 'connected' | 'reconnecting';
 export interface MdoRealtimeHandlers {
   onConnectionChange?: (status: MdoConnectionStatus) => void;
   onParticipantJoin?: (profile: MdoMemberProfile) => void;
+  onParticipantLeave?: (payload: { memberId: string }) => void;
   onVoteSubmit?: (payload: { round: 1 | 2; memberId: string; optionId: VoteOptionId }) => void;
   onSignRelease?: (payload: { memberId: string; signedAt: string }) => void;
   onRegiePhase?: (payload: { phase: MdoPhase }) => void;
@@ -83,6 +84,12 @@ export class MdoRealtimeClient {
       ch.on('broadcast', { event: 'PARTICIPANT_JOIN' }, ({ payload }) => {
         if (payload?.memberId) {
           this.handlers.onParticipantJoin?.(payload as MdoMemberProfile);
+        }
+      });
+
+      ch.on('broadcast', { event: 'PARTICIPANT_LEAVE' }, ({ payload }) => {
+        if (payload?.memberId) {
+          this.handlers.onParticipantLeave?.({ memberId: String(payload.memberId) });
         }
       });
 
@@ -194,6 +201,10 @@ export class MdoRealtimeClient {
 
   public sendParticipantJoin(profile: MdoMemberProfile): Promise<boolean> {
     return this.sendEvent('PARTICIPANT_JOIN', profile);
+  }
+
+  public sendParticipantLeave(memberId: string): Promise<boolean> {
+    return this.sendEvent('PARTICIPANT_LEAVE', { memberId });
   }
 
   public sendVote(round: 1 | 2, memberId: string, optionId: VoteOptionId): Promise<boolean> {

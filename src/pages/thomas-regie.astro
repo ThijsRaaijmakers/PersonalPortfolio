@@ -156,7 +156,17 @@ import '../styles/global.css';
             </div>
           </div>
 
-          <!-- 4 Familieleden Statusraster -->
+          <div class="flex items-center justify-between font-mono text-[10.5px]">
+            <span class="uppercase tracking-wider text-slate-400">Behandelteam (/mdo)</span>
+            <span
+              id="mon-connected-count"
+              class="px-2 py-0.5 rounded-[3px] bg-slate-800 border border-slate-700 text-teal-300 font-bold"
+            >
+              0 aangemeld
+            </span>
+          </div>
+
+          <!-- Dynamisch Deelnemers Statusraster -->
           <div id="mon-members-grid" class="grid grid-cols-2 gap-1.5 font-mono text-[11px]"></div>
         </section>
 
@@ -324,7 +334,7 @@ import '../styles/global.css';
     <script>
       import { vibrateDevice } from '../lib/thomas/audioSynth';
       import {
-        CORE_MDO_MEMBERS,
+        getOrderedParticipants,
         REGIE_PRESET_ALERTS,
         type MdoPhase,
       } from '../lib/thomas/mdoConfig';
@@ -390,7 +400,19 @@ import '../styles/global.css';
           },
 
           onParticipantJoin: (profile) => {
-            sessionSnap.participants[profile.memberId] = profile;
+            const existing = sessionSnap.participants[profile.memberId];
+            sessionSnap.participants[profile.memberId] = {
+              ...profile,
+              joinedAt: existing?.joinedAt ?? profile.joinedAt ?? Date.now(),
+            };
+            renderMonitor();
+          },
+
+          onParticipantLeave: ({ memberId }) => {
+            delete sessionSnap.participants[memberId];
+            delete sessionSnap.round1Votes[memberId];
+            delete sessionSnap.round2Votes[memberId];
+            delete sessionSnap.signatures[memberId];
             renderMonitor();
           },
 
@@ -431,6 +453,7 @@ import '../styles/global.css';
       function renderMonitor(): void {
         const stepLabel = document.getElementById('mon-step-label');
         const phaseLabel = document.getElementById('mon-phase-label');
+        const countEl = document.getElementById('mon-connected-count');
         const grid = document.getElementById('mon-members-grid');
 
         if (stepLabel) {
@@ -441,35 +464,44 @@ import '../styles/global.css';
           phaseLabel.textContent = sessionSnap.mdoPhase;
         }
 
+        const ordered = getOrderedParticipants(sessionSnap.participants);
+        if (countEl) {
+          countEl.textContent = `${ordered.length} aangemeld`;
+        }
+
         if (grid) {
-          grid.innerHTML = CORE_MDO_MEMBERS.map((m) => {
-            const joined = Boolean(sessionSnap.participants[m.memberId]);
-            const r1 = sessionSnap.round1Votes[m.memberId];
-            const r2 = sessionSnap.round2Votes[m.memberId];
-            const signed = Boolean(sessionSnap.signatures[m.memberId]);
-
-            const borderCls = signed
-              ? 'border-emerald-600 bg-emerald-950/35'
-              : joined
-                ? 'border-teal-700/70 bg-slate-900'
-                : 'border-slate-800 bg-slate-950/60 opacity-65';
-
-            return `<div class="rounded-[4px] border ${borderCls} p-2 space-y-1">
-              <div class="flex items-center justify-between">
-                <span class="font-bold text-slate-100">${escapeHtml(m.shortName)}</span>
-                <span class="text-[9.5px] ${joined ? 'text-emerald-400' : 'text-slate-500'}">
-                  ${joined ? '● Online' : '○ Wacht'}
-                </span>
-              </div>
-              <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
-                <span class="${r1 ? 'text-teal-300 font-bold' : ''}">R1:${r1 || '-'}</span>
-                <span>•</span>
-                <span class="${r2 ? 'text-teal-300 font-bold' : ''}">R2:${r2 || '-'}</span>
-                <span>•</span>
-                <span class="${signed ? 'text-emerald-400 font-bold' : ''}">${signed ? '✓BIG' : 'BIG:-'}</span>
-              </div>
+          if (ordered.length === 0) {
+            grid.innerHTML = `<div class="col-span-2 rounded-[4px] border border-dashed border-slate-800 bg-slate-950/60 px-3 py-2.5 text-center text-[11px] text-slate-500">
+              Nog geen behandelaren aangemeld op /mdo
             </div>`;
-          }).join('');
+          } else {
+            grid.innerHTML = ordered
+              .map((m) => {
+                const r1 = sessionSnap.round1Votes[m.memberId];
+                const r2 = sessionSnap.round2Votes[m.memberId];
+                const signed = Boolean(sessionSnap.signatures[m.memberId]);
+
+                const borderCls = signed
+                  ? 'border-emerald-600 bg-emerald-950/35'
+                  : 'border-teal-700/70 bg-slate-900';
+
+                return `<div class="rounded-[4px] border ${borderCls} p-2 space-y-1">
+                  <div class="flex items-center justify-between gap-1">
+                    <span class="font-bold text-slate-100 truncate">${escapeHtml(m.shortName)}</span>
+                    <span class="text-[9.5px] text-emerald-400 shrink-0">● Online</span>
+                  </div>
+                  <div class="text-[9.5px] text-slate-400 truncate">${escapeHtml(m.shortTitle)}</div>
+                  <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
+                    <span class="${r1 ? 'text-teal-300 font-bold' : ''}">${r1 ? `✓R1(${r1})` : 'R1:-'}</span>
+                    <span>•</span>
+                    <span class="${r2 ? 'text-teal-300 font-bold' : ''}">${r2 ? `✓R2(${r2})` : 'R2:-'}</span>
+                    <span>•</span>
+                    <span class="${signed ? 'text-emerald-400 font-bold' : ''}">${signed ? '✓BIG' : 'BIG:-'}</span>
+                  </div>
+                </div>`;
+              })
+              .join('');
+          }
         }
 
         // Highlight actieve MDO-faseknop

@@ -231,6 +231,21 @@ import '../styles/global.css';
         animation: doctorPhotoPop 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
       }
 
+      @keyframes mdoSlotReveal {
+        0% {
+          opacity: 0;
+          transform: translateY(4px);
+        }
+        100% {
+          opacity: 1;
+          transform: translateY(0);
+        }
+      }
+
+      .mdo-slot-reveal {
+        animation: mdoSlotReveal 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
       .qr-svg-wrap svg {
         width: 100%;
         height: 100%;
@@ -1071,7 +1086,7 @@ import '../styles/global.css';
         <!-- STAP 5: MULTIDISCIPLINAIR OVERLEG (MDO) — ZERO SCROLL     -->
         <!-- ========================================================= -->
         <section id="step-5" class="hidden flex flex-col justify-start gap-2">
-          <!-- 5.1 SUBFASE LOBBY: QR-CODE + 4 BEHANDELTEAM-SLOTS -->
+          <!-- 5.1 SUBFASE LOBBY: QR-CODE + ANONIEME BEHANDELTEAM-SLOTS -->
           <div id="mdo-view-lobby" class="flex flex-col justify-start gap-2">
             <div class="ggz-surface p-3 space-y-2">
               <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
@@ -1084,7 +1099,7 @@ import '../styles/global.css';
               <div class="flex items-center gap-3">
                 <div
                   id="mdo-qr-container"
-                  class="qr-svg-wrap w-[132px] h-[132px] shrink-0 p-1.5 bg-white border border-[#D9E2EC] rounded-[4px]"
+                  class="qr-svg-wrap w-[124px] h-[124px] shrink-0 p-1.5 bg-white border border-[#D9E2EC] rounded-[4px]"
                   aria-label="QR-code voor MDO deelname"
                 ></div>
 
@@ -1105,12 +1120,22 @@ import '../styles/global.css';
               </div>
             </div>
 
-            <!-- 4 Vaste Slots voor Manuel, Mary, Anouk en Jesse (zónder doktersfoto in lobby) -->
-            <div id="mdo-lobby-slots" class="space-y-1.5"></div>
+            <!-- Live teller boven de anonieme behandel-slots -->
+            <div class="flex items-center justify-between px-0.5 text-[11px] font-mono">
+              <span class="text-slate-500 uppercase tracking-wider text-[10px] font-semibold">
+                Zittingslijst Behandelcommissie
+              </span>
+              <span id="mdo-lobby-count" class="font-bold text-[#00666F]">
+                0 / 4 behandelaren aangemeld
+              </span>
+            </div>
 
-            <div class="ggz-surface px-3 py-2 flex items-center justify-between text-[11.5px] font-mono text-slate-500">
+            <!-- 4 Blanco anonieme behandel-slots (dynamische reveal bij aanmelding) -->
+            <div id="mdo-lobby-slots" class="space-y-1.5 max-h-[248px] overflow-y-auto"></div>
+
+            <div class="ggz-surface px-3 py-1.5 flex items-center justify-between text-[11px] font-mono text-slate-500">
               <span>Wacht op vrijgave door hoofdbehandelaar...</span>
-              <span id="mdo-lobby-count" class="font-bold text-[#00666F]">0 / 4 verbonden</span>
+              <span class="text-[#00666F] font-semibold">MDO-KANAAL ACTIEF</span>
             </div>
           </div>
 
@@ -1140,14 +1165,14 @@ import '../styles/global.css';
 
             <!-- Paneel tijdens stemmen -->
             <div id="mdo-round-voting-panel" class="ggz-surface p-3 space-y-2.5">
-              <div class="flex items-baseline justify-between">
+              <div class="flex items-baseline justify-between gap-2">
                 <span class="text-[12px] text-slate-600 font-medium">Voortgang stemming:</span>
-                <span id="mdo-vote-counter" class="font-mono text-[15px] font-bold text-[#00666F]">
-                  0 / 4 behandelaren hebben gestemd
+                <span id="mdo-vote-counter" class="font-mono text-[14px] font-bold text-[#00666F]">
+                  0 / 0 behandelaren hebben gestemd
                 </span>
               </div>
 
-              <!-- 4 Naam-chips -->
+              <!-- Dynamische naam-chips van daadwerkelijk aangemelde deelnemers -->
               <div id="mdo-vote-chips" class="grid grid-cols-4 gap-1.5 font-mono text-[11px]"></div>
 
               <!-- Referentielijst van opties op de TV -->
@@ -1164,19 +1189,19 @@ import '../styles/global.css';
             </div>
           </div>
 
-          <!-- 5.3 SUBFASE SIGNING: 2x2 DOKTERSFOTO-VRIJGAVE -->
+          <!-- 5.3 SUBFASE SIGNING: DYNAMISCHE 2x2 DOKTERSFOTO-VRIJGAVE -->
           <div id="mdo-view-signing" class="hidden flex flex-col justify-start gap-2">
             <div class="ggz-surface px-3 py-2">
               <div class="text-[12px] font-mono font-bold uppercase tracking-wide text-[#00666F]">
                 UNANIEME VRIJGAVE NOODMEDICATIE
               </div>
               <div class="text-[12px] text-slate-600 leading-snug">
-                Wacht op digitale BIG-ondertekening door alle commissieleden
+                Wacht op digitale BIG-ondertekening door alle aangemelde commissieleden
               </div>
             </div>
 
-            <!-- 2x2 Grid voor Manuel, Mary, Anouk, Jesse -->
-            <div id="mdo-signing-grid" class="grid grid-cols-2 gap-2"></div>
+            <!-- Dynamisch 2x2 Grid op volgorde van aanmelding -->
+            <div id="mdo-signing-grid" class="grid grid-cols-2 gap-2 max-h-[372px] overflow-y-auto pr-0.5"></div>
 
             <!-- Onderste statusbalk -->
             <div
@@ -1184,7 +1209,7 @@ import '../styles/global.css';
               class="ggz-surface h-[34px] px-3 flex items-center justify-between font-mono text-[11.5px] text-slate-600"
             >
               <span id="mdo-signing-status-text">Wachtend op ondertekening...</span>
-              <span id="mdo-signing-count" class="font-bold text-[#00666F]">0 / 4</span>
+              <span id="mdo-signing-count" class="font-bold text-[#00666F]">0 / 0 getekend</span>
             </div>
           </div>
         </section>
@@ -1497,35 +1522,49 @@ import '../styles/global.css';
         class="hidden fixed bottom-0 left-0 right-0 z-50 bg-slate-900/95 border-t border-slate-700 px-3 py-2 text-white"
         style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));"
       >
-        <div class="max-w-[440px] mx-auto flex items-center justify-between gap-1.5 font-mono text-[11.5px]">
-          <button
-            id="dbg-prev-btn"
-            type="button"
-            class="ggz-btn px-2.5 py-1.5 rounded-[3px] bg-slate-800 border border-slate-600"
-          >
-            ← Vorige
-          </button>
-          <button
-            id="dbg-next-btn"
-            type="button"
-            class="ggz-btn px-2.5 py-1.5 rounded-[3px] bg-[#00666F] border border-teal-500 font-bold"
-          >
-            Stap forceren →
-          </button>
-          <button
-            id="dbg-fs-btn"
-            type="button"
-            class="ggz-btn px-2.5 py-1.5 rounded-[3px] bg-slate-800 border border-slate-600"
-          >
-            Fullscreen
-          </button>
-          <button
-            id="dbg-reset-btn"
-            type="button"
-            class="ggz-btn px-2.5 py-1.5 rounded-[3px] bg-red-950 border border-red-700 text-red-200"
-          >
-            Reset
-          </button>
+        <div class="max-w-[440px] mx-auto space-y-1.5 font-mono text-[11px]">
+          <div class="flex items-center justify-between gap-1.5">
+            <button
+              id="dbg-prev-btn"
+              type="button"
+              class="ggz-btn px-2 py-1.5 rounded-[3px] bg-slate-800 border border-slate-600"
+            >
+              ← Vorige
+            </button>
+            <button
+              id="dbg-next-btn"
+              type="button"
+              class="ggz-btn px-2.5 py-1.5 rounded-[3px] bg-[#00666F] border border-teal-500 font-bold"
+            >
+              Stap forceren →
+            </button>
+            <button
+              id="dbg-fs-btn"
+              type="button"
+              class="ggz-btn px-2 py-1.5 rounded-[3px] bg-slate-800 border border-slate-600"
+            >
+              Fullscreen
+            </button>
+            <button
+              id="dbg-reset-btn"
+              type="button"
+              class="ggz-btn px-2 py-1.5 rounded-[3px] bg-red-950 border border-red-700 text-red-200"
+            >
+              Reset
+            </button>
+          </div>
+          <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-800 text-[10.5px]">
+            <button
+              id="dbg-vibe-btn"
+              type="button"
+              class="ggz-btn px-2 py-1 rounded-[3px] bg-slate-800 hover:bg-slate-700 border border-teal-600/70 text-teal-300 font-semibold shrink-0"
+            >
+              [ Test tril ]
+            </button>
+            <span id="dbg-vibe-status" class="text-slate-400 truncate">
+              Haptiek-diagnostiek gereed (3× lub-dub)
+            </span>
+          </div>
         </div>
       </div>
     </div>
@@ -1537,6 +1576,7 @@ import '../styles/global.css';
         playClinicalTick,
         playMedicalError,
         playMeldkamerAlert,
+        playParticipantJoinBeep,
         playScanConfirm,
         playStartChime,
         stopVibration,
@@ -1548,7 +1588,9 @@ import '../styles/global.css';
         buildDoctorFallbackDataUrl,
         computeRoundTally,
         CORE_MDO_MEMBERS,
+        getOrderedParticipants,
         MDO_ROUNDS,
+        type MdoMemberProfile,
         type MdoPhase,
       } from '../lib/thomas/mdoConfig';
       import {
@@ -1619,7 +1661,9 @@ import '../styles/global.css';
             'max-w-[440px] mx-auto rounded-[4px] bg-[#7F1D1D] text-white border-l-4 border-l-[#FCA5A5] border border-red-800 shadow-lg px-3.5 py-2.5 space-y-1';
           badge.innerHTML =
             '<span class="w-1.5 h-1.5 rounded-full bg-red-300 animate-ping"></span><span class="text-red-200">MELDING BEHANDELCENTRALE • URGENT</span>';
-          vibrateDevice([70, 45, 95]);
+          if (!(getState().currentStep === 3 && ecgMonitor?.isScanning())) {
+            vibrateDevice([70, 45, 95]);
+          }
         } else if (payload.severity === 'warning') {
           card.className =
             'max-w-[440px] mx-auto rounded-[4px] bg-[#1E293B] text-white border-l-4 border-l-[#FBBF24] border border-amber-700/60 shadow-lg px-3.5 py-2.5 space-y-1';
@@ -1667,18 +1711,58 @@ import '../styles/global.css';
           {
             onParticipantJoin: (profile) => {
               const s = getState();
-              const isNew = !s.mdoParticipants[profile.memberId];
+              const existing = s.mdoParticipants[profile.memberId];
+              const isNew = !existing;
+              const maxPrevJoinedAt = Object.values(s.mdoParticipants).reduce(
+                (max, p) => Math.max(max, p.joinedAt ?? 0),
+                0
+              );
+              const joinedAt =
+                existing?.joinedAt ??
+                (typeof profile.joinedAt === 'number'
+                  ? profile.joinedAt
+                  : Math.max(Date.now(), maxPrevJoinedAt + 1));
+
               updateState({
                 mdoParticipants: {
                   ...s.mdoParticipants,
-                  [profile.memberId]: profile,
+                  [profile.memberId]: { ...profile, joinedAt },
                 },
               });
+
               if (isNew && s.currentStep === 5) {
-                playClinicalTick();
+                playParticipantJoinBeep();
               }
               if (s.currentStep === 5) {
+                renderStep5MdoUi({
+                  justJoinedMemberId: isNew ? profile.memberId : undefined,
+                });
+              }
+              broadcastHostSync();
+            },
+
+            onParticipantLeave: ({ memberId }) => {
+              const s = getState();
+              if (!s.mdoParticipants[memberId]) return;
+              const nextParticipants = { ...s.mdoParticipants };
+              const nextR1 = { ...s.mdoRound1Votes };
+              const nextR2 = { ...s.mdoRound2Votes };
+              const nextSigs = { ...s.mdoSignatures };
+              delete nextParticipants[memberId];
+              delete nextR1[memberId];
+              delete nextR2[memberId];
+              delete nextSigs[memberId];
+
+              updateState({
+                mdoParticipants: nextParticipants,
+                mdoRound1Votes: nextR1,
+                mdoRound2Votes: nextR2,
+                mdoSignatures: nextSigs,
+              });
+
+              if (s.currentStep === 5) {
                 renderStep5MdoUi();
+                checkUnanimousSigningComplete();
               }
               broadcastHostSync();
             },
@@ -1715,7 +1799,7 @@ import '../styles/global.css';
                 vibrateDevice(35);
               }
               if (s.currentStep === 5) {
-                renderStep5MdoUi(memberId);
+                renderStep5MdoUi({ justSignedMemberId: memberId });
                 checkUnanimousSigningComplete();
               }
               broadcastHostSync();
@@ -1798,13 +1882,9 @@ import '../styles/global.css';
         const s = getState();
         if (s.currentStep !== 5 || s.mdoPhase !== 'signing') return;
 
-        // Bepaal verbonden behandelaren (als er ten minste 1 verbonden is; anders alle 4 core leden)
-        const connectedIds = Object.keys(s.mdoParticipants);
-        const requiredIds =
-          connectedIds.length > 0 ? connectedIds : CORE_MDO_MEMBERS.map((m) => m.memberId);
-
+        const ordered = getOrderedParticipants(s.mdoParticipants);
         const allSigned =
-          requiredIds.length > 0 && requiredIds.every((id) => Boolean(s.mdoSignatures[id]));
+          ordered.length > 0 && ordered.every((m) => Boolean(s.mdoSignatures[m.memberId]));
 
         if (allSigned && mdoFinishTimer === null) {
           updateState({ mdoPhase: 'completed' });
@@ -1960,8 +2040,20 @@ import '../styles/global.css';
         }
       }
 
+      let activeThumbPointerId: number | null = null;
+      let debugVibeTimers: number[] = [];
+
+      function clearDebugVibeTimers(): void {
+        for (const t of debugVibeTimers) {
+          clearTimeout(t);
+        }
+        debugVibeTimers = [];
+      }
+
       function stopAllActiveModules(): void {
         cancelStep2DriftTimers();
+        clearDebugVibeTimers();
+        activeThumbPointerId = null;
         if (mdoFinishTimer !== null) {
           clearTimeout(mdoFinishTimer);
           mdoFinishTimer = null;
@@ -2526,12 +2618,14 @@ import '../styles/global.css';
       }
 
       function mountStep3(): void {
+        activeThumbPointerId = null;
         ecgMonitor?.stop();
         document.getElementById('step3-briefing')?.classList.remove('hidden');
         document.getElementById('step3-live')?.classList.add('hidden');
       }
 
       function startStep3LiveScan(): void {
+        activeThumbPointerId = null;
         document.getElementById('step3-briefing')?.classList.add('hidden');
         document.getElementById('step3-live')?.classList.remove('hidden');
 
@@ -2703,22 +2797,37 @@ import '../styles/global.css';
         const thumbBtn = document.getElementById('thumb-scanner-btn');
 
         thumbBtn?.addEventListener('pointerdown', (ev) => {
-          ecgMonitor?.triggerHardwareVibrationSync();
-
-          ev.preventDefault();
-          initClinicalAudio();
-          setSamsungScrimState(false, false);
+          if (activeThumbPointerId !== null && activeThumbPointerId !== ev.pointerId) {
+            return;
+          }
+          activeThumbPointerId = ev.pointerId;
 
           try {
             thumbBtn.setPointerCapture(ev.pointerId);
           } catch {
-            // Ignore
+            // Ignore unsupported pointer capture
           }
+
+          // ecgMonitor is tijdens Stap 3B de enige eigenaar van navigator.vibrate() (synchrone 35ms lock-puls)
           ecgMonitor?.handlePressStart();
+
+          ev.preventDefault();
+          initClinicalAudio();
+          setSamsungScrimState(false, false);
         });
 
         const releaseHandler = (ev: PointerEvent) => {
-          stopVibration();
+          if (activeThumbPointerId !== null && ev.pointerId !== activeThumbPointerId) {
+            return;
+          }
+          try {
+            if (thumbBtn?.hasPointerCapture(ev.pointerId)) {
+              thumbBtn.releasePointerCapture(ev.pointerId);
+            }
+          } catch {
+            // Ignore
+          }
+          activeThumbPointerId = null;
           ev.preventDefault();
           ecgMonitor?.handlePressEnd();
         };
@@ -2862,7 +2971,12 @@ import '../styles/global.css';
         renderStep5MdoUi();
       }
 
-      function renderStep5MdoUi(justSignedMemberId?: string): void {
+      interface Step5RenderOpts {
+        justJoinedMemberId?: string;
+        justSignedMemberId?: string;
+      }
+
+      function renderStep5MdoUi(opts: Step5RenderOpts = {}): void {
         const s = getState();
         const phase = s.mdoPhase === 'idle' ? 'lobby' : s.mdoPhase;
 
@@ -2883,62 +2997,71 @@ import '../styles/global.css';
         signingView?.classList.toggle('hidden', !isSigning);
 
         if (isLobby) {
-          renderMdoLobby(s.mdoParticipants);
+          renderMdoLobby(s.mdoParticipants, opts.justJoinedMemberId);
         } else if (isRound) {
           const roundNum: 1 | 2 = phase.startsWith('round1') ? 1 : 2;
           const showResults = phase.endsWith('_results');
-          renderMdoRound(roundNum, showResults);
+          renderMdoRound(roundNum, showResults, opts.justJoinedMemberId);
         } else if (isSigning) {
-          renderMdoSigningGrid(justSignedMemberId);
+          renderMdoSigningGrid(opts.justSignedMemberId, opts.justJoinedMemberId);
         }
       }
 
-      function renderMdoLobby(participants: ThomasIntakeState['mdoParticipants']): void {
+      function renderMdoLobby(
+        participants: ThomasIntakeState['mdoParticipants'],
+        justJoinedMemberId?: string
+      ): void {
         const slotsEl = document.getElementById('mdo-lobby-slots');
         const countEl = document.getElementById('mdo-lobby-count');
         if (!slotsEl) return;
 
-        let connectedCore = 0;
-        const rowsHtml = CORE_MDO_MEMBERS.map((member) => {
-          const joined = Boolean(participants[member.memberId]);
-          if (joined) connectedCore += 1;
+        const joinedList = getOrderedParticipants(participants);
+        const totalSlots = Math.max(4, joinedList.length);
+        const rows: string[] = [];
 
-          if (joined) {
-            return `<div class="ggz-surface border-l-4 border-l-[#1F7A4C] bg-[#F2FBF6] px-3 py-2 flex items-center justify-between gap-2">
-              <div class="min-w-0">
-                <div class="text-[13px] font-bold text-[#102A43] truncate">${escapeHtml(member.fullName)}</div>
-                <div class="text-[11px] text-slate-600 truncate">${escapeHtml(member.title)}</div>
+        for (let i = 0; i < totalSlots; i++) {
+          const member = joinedList[i];
+          if (member) {
+            const revealCls = justJoinedMemberId === member.memberId ? 'mdo-slot-reveal' : '';
+            rows.push(`<div class="ggz-surface min-h-[54px] border-l-4 border-l-[#1F7A4C] bg-[#F2FBF6] px-3 py-1.5 flex items-center justify-between gap-2 ${revealCls}">
+              <div class="min-w-0 flex-1">
+                <div class="flex items-center gap-1.5">
+                  <span class="text-[13px] font-bold text-[#102A43] truncate">${escapeHtml(member.fullName)}</span>
+                </div>
+                <div class="text-[11px] text-slate-700 truncate">${escapeHtml(member.title)}</div>
+                <div class="font-mono text-[9.5px] text-slate-500 leading-tight">${escapeHtml(member.bigCode)}</div>
               </div>
               <span class="shrink-0 px-2 py-0.5 rounded-[3px] bg-[#1F7A4C] text-white font-mono text-[10px] font-bold">VERBONDEN</span>
-            </div>`;
+            </div>`);
+          } else {
+            rows.push(`<div class="min-h-[54px] rounded-[4px] border border-dashed border-[#CBD5E1] bg-white/65 px-3 py-2 flex items-center justify-between gap-2">
+              <span class="text-[12.5px] font-medium text-slate-400 truncate">Behandelaar #${i + 1} — Wacht op aanmelding...</span>
+              <span class="shrink-0 px-2 py-0.5 rounded-[3px] bg-slate-100 text-slate-400 border border-slate-200 font-mono text-[9.5px]">LEEG</span>
+            </div>`);
           }
+        }
 
-          return `<div class="ggz-surface px-3 py-2 flex items-center justify-between gap-2 opacity-75">
-            <div class="min-w-0">
-              <div class="text-[13px] font-semibold text-slate-600 truncate">${escapeHtml(member.fullName)}</div>
-              <div class="text-[11px] text-slate-400 truncate">Wacht op aanmelding...</div>
-            </div>
-            <span class="shrink-0 px-2 py-0.5 rounded-[3px] bg-slate-100 text-slate-500 border border-slate-200 font-mono text-[10px]">AFWACHTEN</span>
-          </div>`;
-        }).join('');
+        slotsEl.innerHTML = rows.join('');
 
-        slotsEl.innerHTML = rowsHtml;
-
-        const extraGuests = Object.values(participants).filter((p) => !p.isCore).length;
         if (countEl) {
           countEl.textContent =
-            extraGuests > 0
-              ? `${connectedCore} / 4 (+${extraGuests} gast)`
-              : `${connectedCore} / 4 verbonden`;
+            joinedList.length > 4
+              ? `${joinedList.length} behandelaren aangemeld`
+              : `${joinedList.length} / 4 behandelaren aangemeld`;
         }
       }
 
       type ThomasIntakeState = ReturnType<typeof getState>;
 
-      function renderMdoRound(roundNum: 1 | 2, showResults: boolean): void {
+      function renderMdoRound(
+        roundNum: 1 | 2,
+        showResults: boolean,
+        justJoinedMemberId?: string
+      ): void {
         const s = getState();
         const def = MDO_ROUNDS[roundNum];
         const votesMap = roundNum === 1 ? s.mdoRound1Votes : s.mdoRound2Votes;
+        const joinedList = getOrderedParticipants(s.mdoParticipants);
 
         const codeEl = document.getElementById('mdo-round-code');
         const badgeEl = document.getElementById('mdo-round-mode-badge');
@@ -2965,18 +3088,33 @@ import '../styles/global.css';
           const countHeaderEl = document.getElementById('mdo-vote-counter');
           const previewEl = document.getElementById('mdo-options-preview');
 
-          const totalVotesCast = Object.keys(votesMap).length;
+          const votedJoinedCount = joinedList.filter((m) => Boolean(votesMap[m.memberId])).length;
           if (countHeaderEl) {
-            countHeaderEl.textContent = `${totalVotesCast} / 4 behandelaren hebben gestemd`;
+            countHeaderEl.textContent = `${votedJoinedCount} / ${joinedList.length} behandelaren hebben gestemd`;
           }
 
           if (counterEl) {
-            counterEl.innerHTML = CORE_MDO_MEMBERS.map((m) => {
-              const voted = Boolean(votesMap[m.memberId]);
-              return voted
-                ? `<div class="px-1.5 py-1.5 rounded-[3px] bg-[#F2FBF6] border border-[#1F7A4C] text-[#1F7A4C] font-bold text-center truncate">✓ ${escapeHtml(m.shortName)}</div>`
-                : `<div class="px-1.5 py-1.5 rounded-[3px] bg-slate-100 border border-slate-200 text-slate-500 text-center truncate">${escapeHtml(m.shortName)}</div>`;
-            }).join('');
+            if (joinedList.length === 0) {
+              counterEl.className = 'grid grid-cols-1 gap-1.5 font-mono text-[11px]';
+              counterEl.innerHTML = `<div class="px-2.5 py-2 rounded-[3px] border border-dashed border-slate-300 bg-slate-50 text-slate-400 text-center">Wacht op aanmelding van behandelaren op /mdo...</div>`;
+            } else {
+              const gridCols =
+                joinedList.length <= 2
+                  ? 'grid-cols-2'
+                  : joinedList.length === 3
+                    ? 'grid-cols-3'
+                    : 'grid-cols-4';
+              counterEl.className = `grid ${gridCols} gap-1.5 font-mono text-[11px]`;
+              counterEl.innerHTML = joinedList
+                .map((m) => {
+                  const voted = Boolean(votesMap[m.memberId]);
+                  const revealCls = justJoinedMemberId === m.memberId ? 'mdo-slot-reveal' : '';
+                  return voted
+                    ? `<div class="px-1.5 py-1.5 rounded-[3px] bg-[#F2FBF6] border border-[#1F7A4C] text-[#1F7A4C] font-bold text-center truncate ${revealCls}">✓ ${escapeHtml(m.shortName)}</div>`
+                    : `<div class="px-1.5 py-1.5 rounded-[3px] bg-slate-100 border border-slate-200 text-slate-500 text-center truncate ${revealCls}">${escapeHtml(m.shortName)}</div>`;
+                })
+                .join('');
+            }
           }
 
           if (previewEl) {
@@ -3023,7 +3161,10 @@ import '../styles/global.css';
         }
       }
 
-      function renderMdoSigningGrid(justSignedMemberId?: string): void {
+      function renderMdoSigningGrid(
+        justSignedMemberId?: string,
+        justJoinedMemberId?: string
+      ): void {
         const s = getState();
         const gridEl = document.getElementById('mdo-signing-grid');
         const footer = document.getElementById('mdo-signing-footer');
@@ -3031,55 +3172,67 @@ import '../styles/global.css';
         const countEl = document.getElementById('mdo-signing-count');
         if (!gridEl) return;
 
-        let signedCore = 0;
+        const joinedList = getOrderedParticipants(s.mdoParticipants);
+        let signedCount = 0;
 
-        gridEl.innerHTML = CORE_MDO_MEMBERS.map((member) => {
-          const isSigned = Boolean(s.mdoSignatures[member.memberId]);
-          if (isSigned) signedCore += 1;
-
-          const mutedFallback = buildDoctorFallbackDataUrl(member.initials, true);
-          const activeFallback = buildDoctorFallbackDataUrl(member.initials, false);
-          const popClass = justSignedMemberId === member.memberId ? 'doctor-photo-pop' : '';
-
-          if (isSigned) {
-            return `<div class="ggz-surface border-2 border-[#1F7A4C] bg-[#F2FBF6] p-2 flex flex-col justify-between">
-              <div class="relative w-full h-[108px] rounded-[3px] overflow-hidden bg-slate-100 border border-[#1F7A4C]/40">
-                <img
-                  src="${escapeHtml(member.avatarUrl)}"
-                  alt="${escapeHtml(member.fullName)}"
-                  onerror="this.onerror=null;this.src='${activeFallback}';"
-                  class="w-full h-full object-cover object-top ${popClass}"
-                />
-                <div class="rx-stamp absolute bottom-1.5 right-1 bg-white/95 border border-[#1F7A4C] text-[#1F7A4C] font-mono text-[8.5px] font-bold px-1.5 py-0.5 shadow-2xs">
-                  AKKOORD • BIG
-                </div>
-              </div>
-              <div class="pt-1.5">
-                <div class="text-[12px] font-bold text-[#102A43] truncate">${escapeHtml(member.shortName)}</div>
-                <div class="text-[10px] text-slate-600 truncate">${escapeHtml(member.shortTitle)}</div>
-                <div class="font-mono text-[9.5px] text-[#1F7A4C] font-semibold mt-0.5">${escapeHtml(member.bigCode)}</div>
-              </div>
-            </div>`;
-          }
-
-          return `<div class="ggz-surface p-2 flex flex-col justify-between">
-            <div class="relative w-full h-[108px] rounded-[3px] overflow-hidden bg-slate-100 border border-[#D9E2EC]">
-              <img
-                src="${mutedFallback}"
-                alt="Wacht op ${escapeHtml(member.shortName)}"
-                class="w-full h-full object-cover opacity-75"
-              />
-              <div class="absolute bottom-1.5 left-1 right-1 bg-amber-50/95 border border-[#B45309]/50 text-[#92400E] font-mono text-[8.5px] font-bold text-center py-0.5 animate-pulse">
-                WACHT OP HANDTEKENING
-              </div>
-            </div>
-            <div class="pt-1.5">
-              <div class="text-[12px] font-bold text-[#102A43] truncate">${escapeHtml(member.shortName)}</div>
-              <div class="text-[10px] text-slate-500 truncate">${escapeHtml(member.shortTitle)}</div>
-              <div class="font-mono text-[9.5px] text-slate-400 mt-0.5">${escapeHtml(member.bigCode)}</div>
-            </div>
+        if (joinedList.length === 0) {
+          gridEl.innerHTML = `<div class="col-span-2 rounded-[4px] border border-dashed border-[#CBD5E1] bg-white/70 p-4 text-center text-[12.5px] text-slate-500">
+            Nog geen behandelaren aangemeld op <span class="font-mono font-semibold text-[#00666F]">/mdo</span> — meld eerst aan om digitaal te ondertekenen.
           </div>`;
-        }).join('');
+        } else {
+          const imgHeightCls = joinedList.length > 4 ? 'h-[86px]' : 'h-[100px]';
+          gridEl.innerHTML = joinedList
+            .map((member) => {
+              const isSigned = Boolean(s.mdoSignatures[member.memberId]);
+              if (isSigned) signedCount += 1;
+
+              const mutedFallback = buildDoctorFallbackDataUrl(member.initials, true);
+              const activeFallback = buildDoctorFallbackDataUrl(member.initials, false);
+              const photoSrc = member.avatarUrl || activeFallback;
+              const popClass = justSignedMemberId === member.memberId ? 'doctor-photo-pop' : '';
+              const revealClass = justJoinedMemberId === member.memberId ? 'mdo-slot-reveal' : '';
+
+              if (isSigned) {
+                return `<div class="ggz-surface border-2 border-[#1F7A4C] bg-[#F2FBF6] p-2 flex flex-col justify-between ${revealClass}">
+                  <div class="relative w-full ${imgHeightCls} rounded-[3px] overflow-hidden bg-slate-100 border border-[#1F7A4C]/40">
+                    <img
+                      src="${escapeHtml(photoSrc)}"
+                      alt="${escapeHtml(member.fullName)}"
+                      onerror="this.onerror=null;this.src='${activeFallback}';"
+                      class="w-full h-full object-cover object-top ${popClass}"
+                    />
+                    <div class="rx-stamp absolute bottom-1.5 right-1 bg-white/95 border border-[#1F7A4C] text-[#1F7A4C] font-mono text-[8.5px] font-bold px-1.5 py-0.5 shadow-2xs">
+                      AKKOORD • BIG
+                    </div>
+                  </div>
+                  <div class="pt-1.5">
+                    <div class="text-[11.5px] font-bold text-[#102A43] truncate">${escapeHtml(member.fullName)}</div>
+                    <div class="text-[9.5px] text-slate-600 leading-tight line-clamp-2">${escapeHtml(member.title)}</div>
+                    <div class="font-mono text-[9px] text-[#1F7A4C] font-semibold mt-0.5">${escapeHtml(member.bigCode)}</div>
+                  </div>
+                </div>`;
+              }
+
+              return `<div class="ggz-surface p-2 flex flex-col justify-between ${revealClass}">
+                <div class="relative w-full ${imgHeightCls} rounded-[3px] overflow-hidden bg-slate-100 border border-[#D9E2EC]">
+                  <img
+                    src="${mutedFallback}"
+                    alt="Wacht op ${escapeHtml(member.shortName)}"
+                    class="w-full h-full object-cover opacity-75"
+                  />
+                  <div class="absolute bottom-1.5 left-1 right-1 bg-amber-50/95 border border-[#B45309]/50 text-[#92400E] font-mono text-[8.5px] font-bold text-center py-0.5 animate-pulse">
+                    WACHT OP HANDTEKENING
+                  </div>
+                </div>
+                <div class="pt-1.5">
+                  <div class="text-[11.5px] font-bold text-[#102A43] truncate">${escapeHtml(member.fullName)}</div>
+                  <div class="text-[9.5px] text-slate-500 leading-tight line-clamp-2">${escapeHtml(member.title)}</div>
+                  <div class="font-mono text-[9px] text-slate-400 mt-0.5">${escapeHtml(member.bigCode)}</div>
+                </div>
+              </div>`;
+            })
+            .join('');
+        }
 
         if (s.mdoPhase !== 'completed') {
           if (footer) {
@@ -3087,11 +3240,14 @@ import '../styles/global.css';
               'ggz-surface h-[34px] px-3 flex items-center justify-between font-mono text-[11.5px] text-slate-600';
           }
           if (statusTxt) {
-            statusTxt.textContent = 'BIG-ondertekening in uitvoering...';
+            statusTxt.textContent =
+              joinedList.length === 0
+                ? 'Wachtend op commissieleden...'
+                : 'BIG-ondertekening in uitvoering...';
           }
         }
         if (countEl) {
-          countEl.textContent = `${signedCore} / 4 getekend`;
+          countEl.textContent = `${signedCount} / ${joinedList.length} getekend`;
         }
       }
 
@@ -3196,27 +3352,34 @@ import '../styles/global.css';
         if (mdoR1El) mdoR1El.textContent = r1Tally.winningLabel;
         if (mdoR2El) mdoR2El.textContent = r2Tally.winningLabel;
 
-        // 4-koppig MDO-commissiegrid met mini-doktersfoto's & BIG-akkoord
+        // MDO-commissiegrid op basis van daadwerkelijke deelnemers (fallback op CORE_MDO_MEMBERS alleen bij overgeslagen Stap 5)
         if (doctorsGridEl) {
-          doctorsGridEl.innerHTML = CORE_MDO_MEMBERS.map((member) => {
-            const fallbackSvg = buildDoctorFallbackDataUrl(member.initials, false);
-            return `<div class="rounded-[4px] border border-[#D9E2EC] bg-[#F8FAFB] p-2 flex items-center gap-2.5">
-              <img
-                src="${escapeHtml(member.avatarUrl)}"
-                alt="${escapeHtml(member.fullName)}"
-                onerror="this.onerror=null;this.src='${fallbackSvg}';"
-                class="w-11 h-11 rounded-[3px] object-cover object-top border border-[#00666F]/30 shrink-0 bg-white"
-              />
-              <div class="min-w-0 flex-1">
-                <div class="text-[11.5px] font-bold text-[#102A43] truncate">${escapeHtml(member.shortName)}</div>
-                <div class="text-[9.5px] text-slate-500 truncate">${escapeHtml(member.shortTitle)}</div>
-                <div class="flex items-center justify-between gap-1 mt-0.5 font-mono text-[9px]">
-                  <span class="text-slate-500 truncate">${escapeHtml(member.bigCode)}</span>
-                  <span class="text-[#1F7A4C] font-bold shrink-0">✓ AKKOORD</span>
+          const joinedList = getOrderedParticipants(s.mdoParticipants);
+          const committeeToRender: MdoMemberProfile[] =
+            joinedList.length > 0 ? joinedList : CORE_MDO_MEMBERS;
+
+          doctorsGridEl.innerHTML = committeeToRender
+            .map((member) => {
+              const fallbackSvg = buildDoctorFallbackDataUrl(member.initials, false);
+              const photoSrc = member.avatarUrl || fallbackSvg;
+              return `<div class="rounded-[4px] border border-[#D9E2EC] bg-[#F8FAFB] p-2 flex items-center gap-2.5">
+                <img
+                  src="${escapeHtml(photoSrc)}"
+                  alt="${escapeHtml(member.fullName)}"
+                  onerror="this.onerror=null;this.src='${fallbackSvg}';"
+                  class="w-11 h-11 rounded-[3px] object-cover object-top border border-[#00666F]/30 shrink-0 bg-white"
+                />
+                <div class="min-w-0 flex-1">
+                  <div class="text-[11.5px] font-bold text-[#102A43] truncate">${escapeHtml(member.fullName)}</div>
+                  <div class="text-[9.5px] text-slate-500 truncate">${escapeHtml(member.shortTitle)}</div>
+                  <div class="flex items-center justify-between gap-1 mt-0.5 font-mono text-[9px]">
+                    <span class="text-slate-500 truncate">${escapeHtml(member.bigCode)}</span>
+                    <span class="text-[#1F7A4C] font-bold shrink-0">✓ AKKOORD</span>
+                  </div>
                 </div>
-              </div>
-            </div>`;
-          }).join('');
+              </div>`;
+            })
+            .join('');
         }
       }
 
@@ -3266,6 +3429,49 @@ import '../styles/global.css';
           if (startBtn) startBtn.disabled = true;
           resetState();
           broadcastHostSync();
+        });
+
+        document.getElementById('dbg-vibe-btn')?.addEventListener('click', () => {
+          clearDebugVibeTimers();
+          const statusSpan = document.getElementById('dbg-vibe-status');
+
+          const setDiagText = (label: string, ok: boolean) => {
+            if (!statusSpan) return;
+            statusSpan.textContent = `${label} • ok: ${ok}`;
+            statusSpan.className = ok
+              ? 'text-emerald-300 font-semibold truncate'
+              : 'text-red-300 font-semibold truncate';
+          };
+
+          // Beat 1 op 0ms (synchroon)
+          const ok1 = vibrateDevice([70, 75, 45]);
+          let ok2 = false;
+          setDiagText('Beat 1/3 (0ms)', ok1);
+
+          // Beat 2 op 800ms (test asynchrone timer-aanroep)
+          debugVibeTimers.push(
+            window.setTimeout(() => {
+              ok2 = vibrateDevice([85, 60, 55]);
+              setDiagText('Beat 2/3 (800ms)', ok2);
+            }, 800)
+          );
+
+          // Beat 3 op 1550ms
+          debugVibeTimers.push(
+            window.setTimeout(() => {
+              const ok3 = vibrateDevice([100, 45, 65]);
+              setDiagText(`Beat 3/3 (1550ms) [1:${ok1} 2:${ok2} 3:${ok3}]`, ok3);
+            }, 1550)
+          );
+
+          debugVibeTimers.push(
+            window.setTimeout(() => {
+              if (statusSpan) {
+                statusSpan.textContent = `Laatste test -> ok: ${ok1}`;
+                statusSpan.className = ok1 ? 'text-teal-300 truncate' : 'text-amber-300 truncate';
+              }
+            }, 4200)
+          );
         });
       }
 
