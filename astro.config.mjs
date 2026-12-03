@@ -10,7 +10,14 @@ export default defineConfig({
   adapter: vercel(),
   integrations: [
     sitemap({
-      filter: (page) => !new URL(page).pathname.startsWith('/thomas')
+      filter: (page) => {
+        const p = new URL(page).pathname;
+        return (
+          !p.startsWith('/thomas') &&
+          !p.startsWith('/mdo') &&
+          !p.startsWith('/thomas-regie')
+        );
+      }
     })
   ],
   i18n: {

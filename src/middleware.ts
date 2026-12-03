@@ -14,6 +14,11 @@ export const onRequest = defineMiddleware(async (context, next) => {
   if (
     pathname === '/thomas' ||
     pathname.startsWith('/thomas/') ||
+    pathname === '/mdo' ||
+    pathname.startsWith('/mdo/') ||
+    pathname === '/thomas-regie' ||
+    pathname.startsWith('/thomas-regie/') ||
+    pathname.startsWith('/assets/mdo/') ||
     pathname.startsWith('/models/') ||
     pathname.startsWith('/nl') ||
     pathname.startsWith('/_astro') ||

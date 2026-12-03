@@ -132,3 +132,18 @@ export function playStressAlarm(): void {
   scheduleTone(880, 0.24, 0.11, 'triangle', 0.18);
   scheduleTone(659.25, 0.36, 0.18, 'triangle', 0.2);
 }
+
+/** Klinische meldkamer-notificatietoon voor live REGIE_ALERT berichten op de TV */
+export function playMeldkamerAlert(severity: 'info' | 'warning' | 'urgent'): void {
+  if (severity === 'urgent') {
+    scheduleTone(783.99, 0.0, 0.09, 'triangle', 0.17);
+    scheduleTone(1046.5, 0.1, 0.09, 'triangle', 0.17);
+    scheduleTone(783.99, 0.2, 0.15, 'triangle', 0.19);
+  } else if (severity === 'warning') {
+    scheduleTone(659.25, 0.0, 0.1, 'sine', 0.14);
+    scheduleTone(523.25, 0.11, 0.15, 'sine', 0.15);
+  } else {
+    scheduleTone(880.0, 0.0, 0.075, 'sine', 0.12);
+    scheduleTone(1174.66, 0.085, 0.13, 'sine', 0.13);
+  }
+}

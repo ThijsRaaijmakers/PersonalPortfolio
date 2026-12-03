@@ -1,0 +1,668 @@
+---
+import '../styles/global.css';
+---
+
+<!doctype html>
+<html lang="nl" style="color-scheme: light;">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#00666F" />
+    <title>MijnGGZ • MDO-Portaal — Behandelcommissie</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <script is:inline>
+      document.documentElement.classList.remove('dark');
+    </script>
+
+    <style>
+      html,
+      body {
+        background-color: #f4f7f8 !important;
+        color: #102a43 !important;
+        overscroll-behavior: none;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        margin: 0;
+        padding: 0;
+      }
+
+      .ggz-surface {
+        background: #ffffff;
+        border: 1px solid #d9e2ec;
+        border-radius: 4px;
+        box-shadow: 0 1px 2px rgba(16, 42, 67, 0.04);
+      }
+
+      .ggz-btn {
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+      }
+
+      .rx-stamp {
+        transform: rotate(-6deg);
+        letter-spacing: 0.06em;
+      }
+    </style>
+  </head>
+
+  <body class="antialiased selection:bg-[#00666F]/15 selection:text-[#102A43]">
+    <div
+      class="min-h-[100dvh] flex flex-col bg-[#F4F7F8]"
+      style="padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);"
+    >
+      <!-- BOVENBALK -->
+      <header class="shrink-0 w-full bg-white border-b border-[#D9E2EC] sticky top-0 z-30">
+        <div class="max-w-[440px] mx-auto h-[46px] px-3.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <svg width="24" height="24" viewBox="0 0 28 28" fill="none" aria-hidden="true">
+              <rect x="1" y="1" width="26" height="26" rx="5" fill="#00666F" />
+              <path
+                d="M14 6.5V19.5M8.5 12H19.5"
+                stroke="#FFFFFF"
+                stroke-width="2.3"
+                stroke-linecap="round"
+              />
+              <path
+                d="M6.5 21.2C9.2 19.6 11.8 19.6 14 21.2C16.2 22.8 18.8 22.8 21.5 21.2"
+                stroke="#99F6E4"
+                stroke-width="1.6"
+                stroke-linecap="round"
+              />
+            </svg>
+            <div class="leading-none">
+              <span class="text-[14.5px] font-bold text-[#102A43]">MijnGGZ</span>
+              <span class="text-[11.5px] text-slate-500 ml-1">• MDO-Portaal</span>
+            </div>
+          </div>
+
+          <div
+            id="conn-badge"
+            class="inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] bg-amber-50 border border-amber-200 font-mono text-[10.5px] font-semibold text-[#B45309]"
+          >
+            <span id="conn-dot" class="w-1.5 h-1.5 rounded-full bg-[#B45309] animate-pulse"></span>
+            <span id="conn-label">Verbinden...</span>
+          </div>
+        </div>
+      </header>
+
+      <!-- HOOFDINHOUD -->
+      <main class="w-full max-w-[440px] mx-auto flex-1 flex flex-col justify-start px-3.5 py-3 gap-3">
+        <div class="flex items-center justify-between text-[10.5px] text-slate-500 px-0.5">
+          <span>Patiënt: Dhr. T.H.M. Sterckx</span>
+          <span class="font-mono">Dossier NL-2026-STR-04</span>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- SCHERM 1: AANMELDEN BIJ BEHANDELTEAM                      -->
+        <!-- ========================================================= -->
+        <section id="mdo-screen-login" class="space-y-3">
+          <div class="ggz-surface p-4 space-y-3.5">
+            <div class="space-y-1 border-b border-slate-200 pb-2.5">
+              <div class="text-[10.5px] uppercase tracking-wider font-semibold text-[#00666F]">
+                Spoedzitting Behandelcommissie
+              </div>
+              <h1 class="text-[19px] font-bold text-[#102A43] leading-snug">
+                Aanmelden Multidisciplinair Overleg
+              </h1>
+              <p class="text-[13.5px] text-slate-600 leading-snug">
+                Vul uw voornaam in om uw BIG-registratie binnen het behandelteam van Dhr. T. Sterckx te koppelen.
+              </p>
+            </div>
+
+            <form id="mdo-login-form" class="space-y-3">
+              <div class="space-y-1.5">
+                <label for="mdo-name-input" class="block text-[13px] font-semibold text-[#102A43]">
+                  Uw voornaam
+                </label>
+                <input
+                  id="mdo-name-input"
+                  type="text"
+                  autocomplete="given-name"
+                  placeholder="Bijv. Manuel, Mary, Anouk of Jesse"
+                  class="w-full px-3.5 py-3 rounded-[4px] bg-white border border-[#94A3B8] focus:border-[#00666F] focus:ring-2 focus:ring-[#00666F]/20 outline-none text-[16.5px] text-[#102A43]"
+                />
+              </div>
+
+              <div
+                id="mdo-login-feedback"
+                class="hidden rounded-[4px] p-3 text-[13px] font-semibold leading-snug border"
+              ></div>
+
+              <button
+                type="submit"
+                class="ggz-btn w-full py-3.5 px-4 rounded-[4px] font-semibold text-[15.5px] text-white bg-[#00666F] hover:bg-[#005259] active:bg-[#004248] transition-colors"
+              >
+                Aansluiten bij behandelteam
+              </button>
+            </form>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- BEHANDELPAS HEADER (ZICHTBAAR ZODRA AANGEMELD)            -->
+        <!-- ========================================================= -->
+        <div id="mdo-pass-banner" class="hidden ggz-surface border-l-4 border-l-[#00666F] p-3 space-y-1">
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-[10px] font-mono font-bold uppercase tracking-wider text-[#00666F]">
+              ACTIEVE GGZ-BEHANDELPAS
+            </span>
+            <span id="pass-big-code" class="font-mono text-[10.5px] font-semibold text-slate-500">
+              BIG-000000
+            </span>
+          </div>
+          <div id="pass-full-name" class="text-[15px] font-bold text-[#102A43] leading-snug"></div>
+          <div id="pass-role-text" class="text-[12.5px] text-slate-600 leading-snug"></div>
+        </div>
+
+        <!-- ========================================================= -->
+        <!-- SCHERM 2: WACHTKAMER / TUSSENSTAND OP TV                  -->
+        <!-- ========================================================= -->
+        <section id="mdo-screen-waiting" class="hidden space-y-3">
+          <div class="ggz-surface p-5 text-center space-y-3">
+            <div class="w-9 h-9 mx-auto rounded-full bg-[#F0F9FA] border border-[#00666F]/30 flex items-center justify-center text-[#00666F]">
+              <svg class="w-5 h-5 animate-pulse" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2">
+                <circle cx="12" cy="12" r="9" />
+                <path d="M12 7v5l3 2" />
+              </svg>
+            </div>
+            <div id="waiting-heading" class="text-[15.5px] font-bold text-[#102A43]">
+              U bent gekoppeld aan het overleg
+            </div>
+            <p id="waiting-subtext" class="text-[13.5px] text-slate-600 leading-relaxed">
+              Wacht op start van stemming door hoofdbehandelaar...
+            </p>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SCHERM 3 & 4: STEMRONDE 1 & 2                             -->
+        <!-- ========================================================= -->
+        <section id="mdo-screen-voting" class="hidden space-y-3">
+          <div class="ggz-surface p-3.5 space-y-2">
+            <div id="vote-round-code" class="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#00666F]">
+              MDO-RONDE 1/2
+            </div>
+            <h2 id="vote-round-title" class="text-[16.5px] font-bold text-[#102A43] leading-snug"></h2>
+            <p id="vote-round-statement" class="text-[13.5px] text-slate-700 leading-snug"></p>
+          </div>
+
+          <!-- Keuzevakken A t/m D (min. 54px hoog) -->
+          <div id="vote-options-list" class="space-y-2"></div>
+
+          <!-- Groene bevestiging na tikken -->
+          <div
+            id="vote-confirmed-card"
+            class="hidden ggz-surface border-2 border-[#1F7A4C] bg-[#F2FBF6] p-4 space-y-2 text-center"
+          >
+            <div class="inline-flex items-center justify-center w-8 h-8 rounded-full bg-[#1F7A4C] text-white font-bold">
+              ✓
+            </div>
+            <div class="text-[14.5px] font-bold text-[#1F7A4C] leading-snug">
+              Stem anoniem geregistreerd in dossier NL-2026-STR-04.
+            </div>
+            <p class="text-[13px] text-slate-700">
+              Kijk op de televisie voor de uitslag.
+            </p>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- SCHERM 5: UNANIEME VRIJGAVE & EIGEN DOKTERSFOTO           -->
+        <!-- ========================================================= -->
+        <section id="mdo-screen-signing" class="hidden space-y-3">
+          <div id="sign-prompt-card" class="ggz-surface p-4 space-y-3.5">
+            <div class="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#00666F] border-b border-slate-200 pb-2">
+              UNANIEME VRIJGAVE NOODMEDICATIE • ART. 9 WVGGZ
+            </div>
+
+            <blockquote class="p-3 rounded-[4px] bg-[#F8FAFB] border-l-4 border-l-[#00666F] border border-[#D9E2EC] text-[14px] font-medium text-[#102A43] leading-relaxed">
+              “Ik verklaar als bevoegd lid van het MDO akkoord te gaan met de onmiddellijke en onherroepelijke verstrekking van noodmedicatie aan Dhr. T. Sterckx.”
+            </blockquote>
+
+            <button
+              id="sign-release-btn"
+              type="button"
+              class="ggz-btn w-full py-4 px-4 rounded-[4px] font-bold text-[15.5px] text-white bg-[#00666F] hover:bg-[#005259] active:bg-[#004248] transition-colors shadow-xs"
+            >
+              Digitaal ondertekenen &amp; recept vrijgeven
+            </button>
+          </div>
+
+          <!-- Bevestigingskaart met eigen bewerkte doktersfoto + BIG-stempel -->
+          <div
+            id="sign-confirmed-card"
+            class="hidden ggz-surface border-2 border-[#1F7A4C] bg-[#F2FBF6] p-4 space-y-3 text-center"
+          >
+            <div class="relative w-32 h-32 mx-auto rounded-[4px] overflow-hidden border border-[#1F7A4C] bg-white shadow-xs">
+              <img
+                id="sign-doctor-photo"
+                alt="Behandelaarsfoto"
+                class="w-full h-full object-cover object-top"
+              />
+              <div class="rx-stamp absolute bottom-1.5 right-1 bg-white/95 border border-[#1F7A4C] text-[#1F7A4C] font-mono text-[9px] font-bold px-1.5 py-0.5">
+                AKKOORD • BIG
+              </div>
+            </div>
+
+            <div class="space-y-1">
+              <div class="text-[15.5px] font-bold text-[#1F7A4C]">
+                Handtekening geverifieerd — kijk op de televisie
+              </div>
+              <p class="text-[12.5px] text-slate-600 font-mono" id="sign-confirmed-meta"></p>
+            </div>
+          </div>
+        </section>
+
+        <!-- Subtiele wissel-optie helemaal onderaan -->
+        <div id="mdo-switch-wrap" class="hidden pt-4 text-center">
+          <button
+            id="mdo-logout-btn"
+            type="button"
+            class="text-[11.5px] text-slate-400 underline hover:text-slate-600"
+          >
+            Verkeerde naam gekozen? Opnieuw aanmelden
+          </button>
+        </div>
+      </main>
+    </div>
+
+    <script>
+      import { initClinicalAudio, playClinicalTick, playMedicalError, playScanConfirm, vibrateDevice } from '../lib/thomas/audioSynth';
+      import {
+        buildDoctorFallbackDataUrl,
+        MDO_ROUNDS,
+        resolveMdoIdentity,
+        type MdoMemberProfile,
+        type MdoPhase,
+        type VoteOptionId,
+      } from '../lib/thomas/mdoConfig';
+      import { MdoRealtimeClient } from '../lib/thomas/mdoRealtime';
+
+      const STORAGE_PROFILE_KEY = 'ggz_mdo_profile_v1';
+      const STORAGE_VOTE_R1_KEY = 'ggz_mdo_vote_r1_v1';
+      const STORAGE_VOTE_R2_KEY = 'ggz_mdo_vote_r2_v1';
+      const STORAGE_SIGNED_KEY = 'ggz_mdo_signed_v1';
+
+      let activeProfile: MdoMemberProfile | null = null;
+      let currentPhase: MdoPhase = 'lobby';
+      let localVoteR1: VoteOptionId | null = null;
+      let localVoteR2: VoteOptionId | null = null;
+      let localSignedAt: string | null = null;
+
+      function loadSessionState(): void {
+        try {
+          const rawProf = sessionStorage.getItem(STORAGE_PROFILE_KEY);
+          if (rawProf) activeProfile = JSON.parse(rawProf);
+          localVoteR1 = (sessionStorage.getItem(STORAGE_VOTE_R1_KEY) as VoteOptionId) || null;
+          localVoteR2 = (sessionStorage.getItem(STORAGE_VOTE_R2_KEY) as VoteOptionId) || null;
+          localSignedAt = sessionStorage.getItem(STORAGE_SIGNED_KEY) || null;
+        } catch {
+          // Ignore storage restrictions
+        }
+      }
+
+      function saveSessionProfile(prof: MdoMemberProfile | null): void {
+        activeProfile = prof;
+        try {
+          if (prof) {
+            sessionStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(prof));
+          } else {
+            sessionStorage.removeItem(STORAGE_PROFILE_KEY);
+          }
+        } catch {
+          // Ignore
+        }
+      }
+
+      function clearLocalVotesAndSignature(): void {
+        localVoteR1 = null;
+        localVoteR2 = null;
+        localSignedAt = null;
+        try {
+          sessionStorage.removeItem(STORAGE_VOTE_R1_KEY);
+          sessionStorage.removeItem(STORAGE_VOTE_R2_KEY);
+          sessionStorage.removeItem(STORAGE_SIGNED_KEY);
+        } catch {
+          // Ignore
+        }
+      }
+
+      function escapeHtml(str: string): string {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // --- Realtime Client ---
+      const client = new MdoRealtimeClient(
+        {
+          onConnectionChange: (status) => {
+            const badge = document.getElementById('conn-badge');
+            const dot = document.getElementById('conn-dot');
+            const label = document.getElementById('conn-label');
+            if (!badge || !dot || !label) return;
+
+            if (status === 'connected') {
+              badge.className =
+                'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] bg-[#F2FBF6] border border-[#1F7A4C]/30 font-mono text-[10.5px] font-semibold text-[#1F7A4C]';
+              dot.className = 'w-1.5 h-1.5 rounded-full bg-[#1F7A4C]';
+              label.textContent = 'Verbonden';
+            } else {
+              badge.className =
+                'inline-flex items-center gap-1.5 px-2 py-0.5 rounded-[3px] bg-amber-50 border border-amber-200 font-mono text-[10.5px] font-semibold text-[#B45309]';
+              dot.className = 'w-1.5 h-1.5 rounded-full bg-[#B45309] animate-pulse';
+              label.textContent = status === 'connecting' ? 'Verbinden...' : 'Herverbinden...';
+            }
+          },
+
+          onRegiePhase: ({ phase }) => {
+            currentPhase = phase;
+            vibrateDevice(25);
+            renderParticipantScreen();
+          },
+
+          onRegieForceStep: ({ action }) => {
+            if (action === 'reset_mdo') {
+              clearLocalVotesAndSignature();
+              currentPhase = 'lobby';
+              if (activeProfile) {
+                client.sendParticipantJoin(activeProfile);
+              }
+              renderParticipantScreen();
+            }
+          },
+
+          onThomasStatus: ({ mdoPhase }) => {
+            if (mdoPhase) {
+              currentPhase = mdoPhase;
+              renderParticipantScreen();
+            }
+          },
+
+          onStateSync: (snapshot) => {
+            currentPhase = snapshot.mdoPhase || 'lobby';
+
+            if (activeProfile) {
+              const id = activeProfile.memberId;
+              // Herstel of herbevestig sessiestatus na telefoon-slaapstand
+              if (!snapshot.participants?.[id]) {
+                client.sendParticipantJoin(activeProfile);
+              }
+              if (localVoteR1 && !snapshot.round1Votes?.[id]) {
+                client.sendVote(1, id, localVoteR1);
+              } else if (snapshot.round1Votes?.[id]) {
+                localVoteR1 = snapshot.round1Votes[id]!;
+              }
+              if (localVoteR2 && !snapshot.round2Votes?.[id]) {
+                client.sendVote(2, id, localVoteR2);
+              } else if (snapshot.round2Votes?.[id]) {
+                localVoteR2 = snapshot.round2Votes[id]!;
+              }
+              if (localSignedAt && !snapshot.signatures?.[id]) {
+                client.sendSignature(id, localSignedAt);
+              } else if (snapshot.signatures?.[id]) {
+                localSignedAt = snapshot.signatures[id]!;
+              }
+            }
+
+            renderParticipantScreen();
+          },
+        },
+        () => {
+          // Bij (her)verbinden of ontwaken uit slaapstand: vraag sync + meld actief profiel opnieuw aan
+          client.requestSync();
+          if (activeProfile) {
+            client.sendParticipantJoin(activeProfile);
+          }
+        }
+      );
+
+      // --- UI Rendering ---
+      function renderParticipantScreen(): void {
+        const loginSec = document.getElementById('mdo-screen-login');
+        const passBanner = document.getElementById('mdo-pass-banner');
+        const waitingSec = document.getElementById('mdo-screen-waiting');
+        const votingSec = document.getElementById('mdo-screen-voting');
+        const signingSec = document.getElementById('mdo-screen-signing');
+        const switchWrap = document.getElementById('mdo-switch-wrap');
+
+        if (!activeProfile) {
+          loginSec?.classList.remove('hidden');
+          passBanner?.classList.add('hidden');
+          waitingSec?.classList.add('hidden');
+          votingSec?.classList.add('hidden');
+          signingSec?.classList.add('hidden');
+          switchWrap?.classList.add('hidden');
+          return;
+        }
+
+        loginSec?.classList.add('hidden');
+        passBanner?.classList.remove('hidden');
+        switchWrap?.classList.remove('hidden');
+
+        const passBig = document.getElementById('pass-big-code');
+        const passName = document.getElementById('pass-full-name');
+        const passRole = document.getElementById('pass-role-text');
+        if (passBig) passBig.textContent = activeProfile.bigCode;
+        if (passName) passName.textContent = activeProfile.fullName;
+        if (passRole) {
+          passRole.textContent = `U bent aangemeld als ${activeProfile.title}`;
+        }
+
+        const isVoting1 = currentPhase === 'round1_voting';
+        const isVoting2 = currentPhase === 'round2_voting';
+        const isSigning = currentPhase === 'signing' || currentPhase === 'completed';
+        const isWaiting = !isVoting1 && !isVoting2 && !isSigning;
+
+        waitingSec?.classList.toggle('hidden', !isWaiting);
+        votingSec?.classList.toggle('hidden', !(isVoting1 || isVoting2));
+        signingSec?.classList.toggle('hidden', !isSigning);
+
+        if (isWaiting) {
+          const wHead = document.getElementById('waiting-heading');
+          const wSub = document.getElementById('waiting-subtext');
+          if (currentPhase === 'round1_results' || currentPhase === 'round2_results') {
+            if (wHead) wHead.textContent = 'Uitslag op het hoofdscherm (TV)';
+            if (wSub) {
+              wSub.textContent =
+                'De resultaten van deze stemronde worden nu getoond op de televisie. Een ogenblik geduld voor het vervolg...';
+            }
+          } else {
+            if (wHead) wHead.textContent = 'U bent aangemeld bij het behandelteam';
+            if (wSub) {
+              wSub.textContent = 'Wacht op start van stemming door hoofdbehandelaar...';
+            }
+          }
+        } else if (isVoting1 || isVoting2) {
+          renderVotingRoundUi(isVoting1 ? 1 : 2);
+        } else if (isSigning) {
+          renderSigningUi();
+        }
+      }
+
+      function renderVotingRoundUi(roundNum: 1 | 2): void {
+        const def = MDO_ROUNDS[roundNum];
+        const existingChoice = roundNum === 1 ? localVoteR1 : localVoteR2;
+
+        const codeEl = document.getElementById('vote-round-code');
+        const titleEl = document.getElementById('vote-round-title');
+        const stmtEl = document.getElementById('vote-round-statement');
+        const listEl = document.getElementById('vote-options-list');
+        const confirmedEl = document.getElementById('vote-confirmed-card');
+
+        if (codeEl) codeEl.textContent = def.code;
+        if (titleEl) titleEl.textContent = def.title;
+        if (stmtEl) stmtEl.textContent = def.statement;
+
+        if (existingChoice) {
+          listEl?.classList.add('hidden');
+          confirmedEl?.classList.remove('hidden');
+          return;
+        }
+
+        confirmedEl?.classList.add('hidden');
+        if (listEl) {
+          listEl.classList.remove('hidden');
+          listEl.innerHTML = def.options
+            .map(
+              (opt) => `<button
+                type="button"
+                data-vote-opt="${opt.id}"
+                class="ggz-btn w-full min-h-[56px] p-3 rounded-[4px] bg-white hover:bg-[#F0F9FA] active:bg-[#E0F2F4] border border-[#CBD5E1] hover:border-[#00666F] text-left flex items-center gap-3 transition-colors"
+              >
+                <span class="w-7 h-7 rounded-[3px] bg-[#00666F] text-white font-mono text-[13px] font-bold flex items-center justify-center shrink-0">
+                  ${opt.id}
+                </span>
+                <span class="text-[14px] font-medium text-[#102A43] leading-snug">
+                  ${escapeHtml(opt.label)}
+                </span>
+              </button>`
+            )
+            .join('');
+
+          listEl.querySelectorAll<HTMLButtonElement>('[data-vote-opt]').forEach((btn) => {
+            btn.addEventListener('click', () => {
+              const optId = btn.getAttribute('data-vote-opt') as VoteOptionId | null;
+              if (!optId || !activeProfile) return;
+
+              initClinicalAudio();
+              playScanConfirm();
+              vibrateDevice(30);
+
+              if (roundNum === 1) {
+                localVoteR1 = optId;
+                try {
+                  sessionStorage.setItem(STORAGE_VOTE_R1_KEY, optId);
+                } catch {}
+              } else {
+                localVoteR2 = optId;
+                try {
+                  sessionStorage.setItem(STORAGE_VOTE_R2_KEY, optId);
+                } catch {}
+              }
+
+              client.sendVote(roundNum, activeProfile.memberId, optId);
+              renderVotingRoundUi(roundNum);
+            });
+          });
+        }
+      }
+
+      function renderSigningUi(): void {
+        if (!activeProfile) return;
+        const promptCard = document.getElementById('sign-prompt-card');
+        const confirmedCard = document.getElementById('sign-confirmed-card');
+        const photoEl = document.getElementById('sign-doctor-photo') as HTMLImageElement | null;
+        const metaEl = document.getElementById('sign-confirmed-meta');
+
+        if (localSignedAt) {
+          promptCard?.classList.add('hidden');
+          confirmedCard?.classList.remove('hidden');
+
+          const fallbackUrl = buildDoctorFallbackDataUrl(activeProfile.initials, false);
+          if (photoEl) {
+            photoEl.onerror = () => {
+              photoEl.onerror = null;
+              photoEl.src = fallbackUrl;
+            };
+            photoEl.src = activeProfile.avatarUrl || fallbackUrl;
+          }
+          if (metaEl) {
+            metaEl.textContent = `${activeProfile.bigCode} • Dossier NL-2026-STR-04`;
+          }
+        } else {
+          promptCard?.classList.remove('hidden');
+          confirmedCard?.classList.add('hidden');
+        }
+      }
+
+      // --- Event Handlers ---
+      document.getElementById('mdo-login-form')?.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        initClinicalAudio();
+
+        const input = document.getElementById('mdo-name-input') as HTMLInputElement | null;
+        const feedback = document.getElementById('mdo-login-feedback');
+        if (!input || !feedback) return;
+
+        const res = resolveMdoIdentity(input.value);
+
+        if (res.kind === 'empty') {
+          playMedicalError();
+          feedback.className =
+            'rounded-[4px] p-3 text-[13px] font-semibold leading-snug border border-amber-300 bg-[#FEF9EC] text-[#92400E]';
+          feedback.textContent = res.message;
+          feedback.classList.remove('hidden');
+          return;
+        }
+
+        if (res.kind === 'blocked_thomas') {
+          playMedicalError();
+          vibrateDevice([80, 40, 80]);
+          feedback.className =
+            'rounded-[4px] p-3 text-[13px] font-bold leading-snug border-l-4 border-l-[#B91C1C] border border-red-200 bg-[#FEF2F2] text-[#B91C1C]';
+          feedback.textContent = res.message;
+          feedback.classList.remove('hidden');
+          return;
+        }
+
+        if (res.kind === 'blocked_thijs') {
+          playClinicalTick();
+          feedback.className =
+            'rounded-[4px] p-3 text-[13px] font-semibold leading-snug border-l-4 border-l-[#00666F] border border-[#D9E2EC] bg-[#F0F9FA] text-[#102A43]';
+          feedback.textContent = res.message;
+          feedback.classList.remove('hidden');
+          return;
+        }
+
+        feedback.classList.add('hidden');
+        playScanConfirm();
+        vibrateDevice(25);
+        saveSessionProfile(res.profile);
+        client.sendParticipantJoin(res.profile);
+        client.requestSync();
+        renderParticipantScreen();
+      });
+
+      document.getElementById('sign-release-btn')?.addEventListener('click', () => {
+        if (!activeProfile || localSignedAt) return;
+        initClinicalAudio();
+        playScanConfirm();
+        vibrateDevice([40, 30, 60]);
+
+        const nowIso = new Date().toISOString();
+        localSignedAt = nowIso;
+        try {
+          sessionStorage.setItem(STORAGE_SIGNED_KEY, nowIso);
+        } catch {}
+
+        client.sendSignature(activeProfile.memberId, nowIso);
+        renderSigningUi();
+      });
+
+      document.getElementById('mdo-logout-btn')?.addEventListener('click', () => {
+        saveSessionProfile(null);
+        clearLocalVotesAndSignature();
+        renderParticipantScreen();
+      });
+
+      loadSessionState();
+      renderParticipantScreen();
+      client.connect();
+    </script>
+  </body>
+</html>

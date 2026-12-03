@@ -1,4 +1,6 @@
-export type IntakeStep = 0 | 1 | 2 | 3 | 4 | 5 | 6;
+import type { MdoMemberProfile, MdoPhase, VoteOptionId } from './mdoConfig';
+
+export type IntakeStep = 0 | 1 | 2 | 3 | 4 | 5 | 6 | 7;
 
 export type MatchedIdentity = 'thomas' | 'thijs' | 'unknown' | 'dev_bypass' | null;
 
@@ -14,6 +16,11 @@ export interface ThomasIntakeState {
   therapyHours: number;
   peakBpm: number;
   speechTranscript: string;
+  mdoPhase: MdoPhase;
+  mdoParticipants: Record<string, MdoMemberProfile>;
+  mdoRound1Votes: Record<string, VoteOptionId>;
+  mdoRound2Votes: Record<string, VoteOptionId>;
+  mdoSignatures: Record<string, string>;
   anoukUrgency: AnoukUrgency;
   devMode: boolean;
   therapistTestMode: boolean;
@@ -31,12 +38,23 @@ const INITIAL_STATE: ThomasIntakeState = {
   therapyHours: 8.5,
   peakBpm: 148,
   speechTranscript: '',
+  mdoPhase: 'idle',
+  mdoParticipants: {},
+  mdoRound1Votes: {},
+  mdoRound2Votes: {},
+  mdoSignatures: {},
   anoukUrgency: null,
   devMode: false,
   therapistTestMode: false,
 };
 
-let state: ThomasIntakeState = { ...INITIAL_STATE };
+let state: ThomasIntakeState = {
+  ...INITIAL_STATE,
+  mdoParticipants: {},
+  mdoRound1Votes: {},
+  mdoRound2Votes: {},
+  mdoSignatures: {},
+};
 const listeners = new Set<StateListener>();
 
 export function getState(): Readonly<ThomasIntakeState> {
@@ -56,12 +74,12 @@ export function updateState(patch: Partial<ThomasIntakeState>): void {
 }
 
 export function goToStep(step: IntakeStep): void {
-  const clamped = Math.max(0, Math.min(6, step)) as IntakeStep;
+  const clamped = Math.max(0, Math.min(7, step)) as IntakeStep;
   updateState({ currentStep: clamped });
 }
 
 export function nextStep(): void {
-  if (state.currentStep < 6) {
+  if (state.currentStep < 7) {
     goToStep((state.currentStep + 1) as IntakeStep);
   }
 }
@@ -72,10 +90,27 @@ export function prevStep(): void {
   }
 }
 
+export function resetMdoDataOnly(nextPhase: MdoPhase = 'lobby'): void {
+  updateState({
+    mdoPhase: nextPhase,
+    mdoParticipants: {},
+    mdoRound1Votes: {},
+    mdoRound2Votes: {},
+    mdoSignatures: {},
+  });
+}
+
 export function resetState(): void {
   const keepDevMode = state.devMode;
   const prevStep = state.currentStep;
-  state = { ...INITIAL_STATE, devMode: keepDevMode };
+  state = {
+    ...INITIAL_STATE,
+    mdoParticipants: {},
+    mdoRound1Votes: {},
+    mdoRound2Votes: {},
+    mdoSignatures: {},
+    devMode: keepDevMode,
+  };
   for (const listener of listeners) {
     try {
       listener(state, prevStep);

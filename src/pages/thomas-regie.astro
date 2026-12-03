@@ -1,0 +1,634 @@
+---
+import '../styles/global.css';
+---
+
+<!doctype html>
+<html lang="nl" class="dark" style="color-scheme: dark;">
+  <head>
+    <meta charset="utf-8" />
+    <meta
+      name="viewport"
+      content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover"
+    />
+    <meta name="robots" content="noindex, nofollow" />
+    <meta name="theme-color" content="#090D16" />
+    <title>MijnGGZ • Centrale Regiekamer</title>
+
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&family=JetBrains+Mono:wght@400;500;600;700&display=swap"
+      rel="stylesheet"
+    />
+
+    <style>
+      html,
+      body {
+        background-color: #090d16 !important;
+        color: #cbd5e1 !important;
+        overscroll-behavior: none;
+        touch-action: manipulation;
+        -webkit-tap-highlight-color: transparent;
+        margin: 0;
+        padding: 0;
+      }
+
+      .regie-card {
+        background: #0f172a;
+        border: 1px solid #1e293b;
+        border-radius: 5px;
+      }
+
+      .regie-btn {
+        user-select: none;
+        -webkit-user-select: none;
+        touch-action: manipulation;
+      }
+    </style>
+  </head>
+
+  <body class="antialiased selection:bg-teal-500/20 selection:text-teal-200">
+    <div
+      class="min-h-[100dvh] flex flex-col bg-[#090D16]"
+      style="padding-top: env(safe-area-inset-top); padding-bottom: env(safe-area-inset-bottom);"
+    >
+      <!-- COMPACTE DONKERE HEADER -->
+      <header class="sticky top-0 z-30 bg-[#090D16]/95 backdrop-blur border-b border-slate-800">
+        <div class="max-w-[460px] mx-auto h-[44px] px-3.5 flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2">
+            <span class="w-2 h-2 rounded-full bg-teal-500"></span>
+            <span class="font-mono text-[12.5px] font-bold text-slate-200 tracking-tight">
+              GGZ-REGIE • T. RAAIJMAKERS
+            </span>
+          </div>
+
+          <div class="flex items-center gap-2">
+            <span
+              id="regie-conn-badge"
+              class="px-2 py-0.5 rounded-[3px] bg-slate-800 border border-slate-700 font-mono text-[10px] text-amber-400"
+            >
+              VERBINDEN...
+            </span>
+            <button
+              id="regie-sync-btn"
+              type="button"
+              class="regie-btn px-2 py-0.5 rounded-[3px] bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono text-[10px] text-slate-300"
+            >
+              Sync
+            </button>
+          </div>
+        </div>
+      </header>
+
+      <!-- ========================================================= -->
+      <!-- PIN-LOCK SCHERM (CODE: 2026)                              -->
+      <!-- ========================================================= -->
+      <section
+        id="regie-pin-screen"
+        class="max-w-[460px] w-full mx-auto flex-1 flex flex-col justify-center px-4 py-8"
+      >
+        <div class="regie-card p-5 space-y-4">
+          <div class="space-y-1">
+            <div class="font-mono text-[10.5px] uppercase tracking-wider text-teal-400">
+              Beveiligde Behandelaarstoegang
+            </div>
+            <h1 class="text-[18px] font-bold text-slate-100">Centrale Regiekamer</h1>
+            <p class="text-[12.5px] text-slate-400">
+              Voer de 4-cijferige dienstcode in om het MDO en de TV-meldingen aan te sturen.
+            </p>
+          </div>
+
+          <form id="pin-form" class="space-y-3">
+            <input
+              id="pin-input"
+              type="password"
+              inputmode="numeric"
+              pattern="[0-9]*"
+              maxlength="4"
+              placeholder="••••"
+              autocomplete="off"
+              class="w-full py-3 px-4 rounded-[4px] bg-[#090D16] border border-slate-700 focus:border-teal-500 outline-none text-center font-mono text-[24px] tracking-[0.45em] text-slate-100"
+            />
+            <div id="pin-error" class="hidden text-center font-mono text-[12px] text-red-400">
+              Ongeldige dienstcode.
+            </div>
+            <button
+              type="submit"
+              class="regie-btn w-full py-3 rounded-[4px] bg-[#00666F] hover:bg-[#007A85] text-white font-semibold text-[14.5px]"
+            >
+              Ontgrendel Regiekamer
+            </button>
+          </form>
+        </div>
+      </section>
+
+      <!-- ========================================================= -->
+      <!-- HOOFD CONTROLEPANEEL (NA PIN-UNLOCK)                      -->
+      <!-- ========================================================= -->
+      <main
+        id="regie-dashboard"
+        class="hidden max-w-[460px] w-full mx-auto flex-1 px-3 py-3 pb-10 space-y-3"
+      >
+        <!-- Toast feedback -->
+        <div
+          id="regie-toast"
+          class="hidden rounded-[4px] bg-teal-950/90 border border-teal-700 px-3 py-1.5 font-mono text-[11.5px] text-teal-200 text-center"
+        ></div>
+
+        <!-- SECTIE 1: LIVE STATUS MONITOR -->
+        <section class="regie-card p-3 space-y-2.5">
+          <div class="flex items-center justify-between border-b border-slate-800 pb-2">
+            <div>
+              <div class="font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                Thomas Telefoon / TV
+              </div>
+              <div id="mon-step-label" class="font-mono text-[14px] font-bold text-slate-100">
+                Stap 0/7 — Wacht op sync
+              </div>
+            </div>
+            <div class="text-right">
+              <div class="font-mono text-[10px] uppercase tracking-wider text-slate-500">
+                MDO-Fase
+              </div>
+              <div id="mon-phase-label" class="font-mono text-[12.5px] font-bold text-teal-400">
+                idle
+              </div>
+            </div>
+          </div>
+
+          <!-- 4 Familieleden Statusraster -->
+          <div id="mon-members-grid" class="grid grid-cols-2 gap-1.5 font-mono text-[11px]"></div>
+        </section>
+
+        <!-- SECTIE 2: MDO-REGIEKNOPPEN (VOLGORDE 1 T/M 6) -->
+        <section class="regie-card p-3 space-y-2">
+          <div class="flex items-center justify-between">
+            <span class="font-mono text-[10.5px] uppercase tracking-wider font-bold text-slate-400">
+              2. MDO-Regie (Stap 5)
+            </span>
+            <button
+              type="button"
+              data-phase-btn="lobby"
+              class="regie-btn px-2 py-0.5 rounded-[3px] bg-slate-800 hover:bg-slate-700 border border-slate-700 font-mono text-[10px] text-slate-300"
+            >
+              QR-Lobby
+            </button>
+          </div>
+
+          <div class="grid grid-cols-1 gap-1.5">
+            <button
+              type="button"
+              data-phase-btn="round1_voting"
+              class="regie-phase-btn regie-btn w-full py-2.5 px-3 rounded-[4px] bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-left font-mono text-[12.5px] font-semibold text-slate-200 flex items-center justify-between"
+            >
+              <span>1. Start Stemronde 1</span>
+              <span class="text-[10px] text-slate-400">Oorzaak</span>
+            </button>
+
+            <button
+              type="button"
+              data-phase-btn="round1_results"
+              class="regie-phase-btn regie-btn w-full py-2.5 px-3 rounded-[4px] bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-left font-mono text-[12.5px] font-semibold text-slate-200 flex items-center justify-between"
+            >
+              <span>2. Toon Uitslag Ronde 1</span>
+              <span class="text-[10px] text-slate-400">Grafiek TV</span>
+            </button>
+
+            <button
+              type="button"
+              data-phase-btn="round2_voting"
+              class="regie-phase-btn regie-btn w-full py-2.5 px-3 rounded-[4px] bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-left font-mono text-[12.5px] font-semibold text-slate-200 flex items-center justify-between"
+            >
+              <span>3. Start Stemronde 2</span>
+              <span class="text-[10px] text-slate-400">Maatregel</span>
+            </button>
+
+            <button
+              type="button"
+              data-phase-btn="round2_results"
+              class="regie-phase-btn regie-btn w-full py-2.5 px-3 rounded-[4px] bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-left font-mono text-[12.5px] font-semibold text-slate-200 flex items-center justify-between"
+            >
+              <span>4. Toon Uitslag Ronde 2</span>
+              <span class="text-[10px] text-slate-400">Grafiek TV</span>
+            </button>
+
+            <button
+              type="button"
+              data-phase-btn="signing"
+              class="regie-phase-btn regie-btn w-full py-2.5 px-3 rounded-[4px] bg-slate-800/90 hover:bg-slate-800 border border-slate-700 text-left font-mono text-[12.5px] font-semibold text-slate-200 flex items-center justify-between"
+            >
+              <span>5. Start Doktersfoto-Vrijgave</span>
+              <span class="text-[10px] text-teal-400">2×2 Foto's</span>
+            </button>
+
+            <button
+              type="button"
+              data-phase-btn="completed"
+              class="regie-phase-btn regie-btn w-full py-2.5 px-3 rounded-[4px] bg-[#00666F]/30 hover:bg-[#00666F]/45 border border-[#00666F] text-left font-mono text-[12.5px] font-bold text-teal-200 flex items-center justify-between"
+            >
+              <span>6. Rond MDO af → Anouk (Stap 6)</span>
+              <span class="text-[10px] text-teal-300">Volgende</span>
+            </button>
+          </div>
+        </section>
+
+        <!-- SECTIE 3: LIVE GGZ-MELDKAMER (WIZARD OF OZ NAAR TV) -->
+        <section class="regie-card p-3 space-y-2.5">
+          <div class="font-mono text-[10.5px] uppercase tracking-wider font-bold text-slate-400">
+            3. Live GGZ-Meldkamer (TV-Popup)
+          </div>
+
+          <form id="alert-form" class="space-y-2">
+            <input
+              id="alert-custom-input"
+              type="text"
+              placeholder="Typ live klinische observatie voor op TV..."
+              class="w-full px-3 py-2 rounded-[4px] bg-[#090D16] border border-slate-700 focus:border-teal-500 outline-none text-[13.5px] text-slate-100"
+            />
+
+            <div class="flex items-center gap-1.5">
+              <div class="grid grid-cols-3 gap-1 flex-1 font-mono text-[11px]">
+                <button
+                  type="button"
+                  data-sev-btn="info"
+                  class="sev-btn regie-btn py-1.5 rounded-[3px] bg-sky-950 border border-sky-500 text-sky-200 font-bold"
+                >
+                  Info
+                </button>
+                <button
+                  type="button"
+                  data-sev-btn="warning"
+                  class="sev-btn regie-btn py-1.5 rounded-[3px] bg-slate-900 border border-slate-700 text-slate-400"
+                >
+                  Waarsch.
+                </button>
+                <button
+                  type="button"
+                  data-sev-btn="urgent"
+                  class="sev-btn regie-btn py-1.5 rounded-[3px] bg-slate-900 border border-slate-700 text-slate-400"
+                >
+                  Urgent
+                </button>
+              </div>
+
+              <button
+                type="submit"
+                class="regie-btn px-3.5 py-1.5 rounded-[3px] bg-[#00666F] hover:bg-[#007A85] text-white font-mono text-[11.5px] font-bold shrink-0"
+              >
+                Stuur naar TV
+              </button>
+            </div>
+          </form>
+
+          <!-- 4 One-Tap Presets -->
+          <div class="pt-1 border-t border-slate-800 space-y-1.5">
+            <div class="font-mono text-[10px] text-slate-500">DIRECT VERZENDEN (1 TIK):</div>
+            <div id="preset-alerts-list" class="grid grid-cols-1 gap-1.5"></div>
+          </div>
+        </section>
+
+        <!-- SECTIE 4: AFSTANDSBEDIENING & RESET -->
+        <section class="regie-card p-3 space-y-2">
+          <div class="font-mono text-[10.5px] uppercase tracking-wider font-bold text-slate-400">
+            4. Afstandsbediening &amp; Noodsturing
+          </div>
+
+          <div class="grid grid-cols-2 gap-2 font-mono text-[11.5px]">
+            <button
+              id="force-prev-btn"
+              type="button"
+              class="regie-btn py-2.5 px-2.5 rounded-[4px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold"
+            >
+              ← Forceer vorige stap
+            </button>
+            <button
+              id="force-next-btn"
+              type="button"
+              class="regie-btn py-2.5 px-2.5 rounded-[4px] bg-slate-800 hover:bg-slate-700 border border-slate-700 text-slate-200 font-semibold"
+            >
+              Forceer volgende stap →
+            </button>
+          </div>
+
+          <button
+            id="reset-mdo-btn"
+            type="button"
+            class="regie-btn w-full py-2 px-3 rounded-[4px] bg-red-950/60 hover:bg-red-950 border border-red-900/80 font-mono text-[11.5px] text-red-300 font-semibold"
+          >
+            Reset MDO-sessie
+          </button>
+        </section>
+      </main>
+    </div>
+
+    <script>
+      import { vibrateDevice } from '../lib/thomas/audioSynth';
+      import {
+        CORE_MDO_MEMBERS,
+        REGIE_PRESET_ALERTS,
+        type MdoPhase,
+      } from '../lib/thomas/mdoConfig';
+      import {
+        createEmptyMdoSession,
+        MdoRealtimeClient,
+        type MdoSharedSessionState,
+      } from '../lib/thomas/mdoRealtime';
+
+      const PIN_STORAGE_KEY = 'ggz_regie_unlocked_v1';
+      const VALID_PIN = '2026';
+
+      const STEP_NAMES: Record<number, string> = {
+        0: 'TV-Koppeling',
+        1: 'Gezichtsscan',
+        2: 'Anamnese Sliders',
+        3: '14,5s PPG-Scan',
+        4: 'Spraakverificatie',
+        5: 'MDO Overleg',
+        6: 'Anouk Oordeel',
+        7: 'Apotheekrecept',
+      };
+
+      let sessionSnap: MdoSharedSessionState = createEmptyMdoSession(0);
+      let selectedSeverity: 'info' | 'warning' | 'urgent' = 'info';
+      let toastTimer: number | null = null;
+
+      function escapeHtml(str: string): string {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      function showRegieToast(msg: string): void {
+        const el = document.getElementById('regie-toast');
+        if (!el) return;
+        if (toastTimer !== null) clearTimeout(toastTimer);
+        el.textContent = msg;
+        el.classList.remove('hidden');
+        toastTimer = window.setTimeout(() => {
+          el.classList.add('hidden');
+          toastTimer = null;
+        }, 2200);
+      }
+
+      // --- Realtime Client ---
+      const client = new MdoRealtimeClient(
+        {
+          onConnectionChange: (status) => {
+            const badge = document.getElementById('regie-conn-badge');
+            if (!badge) return;
+            if (status === 'connected') {
+              badge.textContent = 'LIVE VERBONDEN';
+              badge.className =
+                'px-2 py-0.5 rounded-[3px] bg-emerald-950 border border-emerald-700 font-mono text-[10px] text-emerald-300 font-bold';
+            } else {
+              badge.textContent = status === 'connecting' ? 'VERBINDEN...' : 'HERVERBINDEN...';
+              badge.className =
+                'px-2 py-0.5 rounded-[3px] bg-slate-800 border border-slate-700 font-mono text-[10px] text-amber-400';
+            }
+          },
+
+          onParticipantJoin: (profile) => {
+            sessionSnap.participants[profile.memberId] = profile;
+            renderMonitor();
+          },
+
+          onVoteSubmit: ({ round, memberId, optionId }) => {
+            if (round === 1) sessionSnap.round1Votes[memberId] = optionId;
+            else sessionSnap.round2Votes[memberId] = optionId;
+            renderMonitor();
+          },
+
+          onSignRelease: ({ memberId, signedAt }) => {
+            sessionSnap.signatures[memberId] = signedAt;
+            renderMonitor();
+          },
+
+          onThomasStatus: ({ currentStep, mdoPhase }) => {
+            sessionSnap.currentStep = currentStep;
+            sessionSnap.mdoPhase = mdoPhase;
+            renderMonitor();
+          },
+
+          onStateSync: (snapshot) => {
+            sessionSnap = {
+              currentStep: snapshot.currentStep ?? 0,
+              mdoPhase: snapshot.mdoPhase ?? 'idle',
+              participants: snapshot.participants ?? {},
+              round1Votes: snapshot.round1Votes ?? {},
+              round2Votes: snapshot.round2Votes ?? {},
+              signatures: snapshot.signatures ?? {},
+            };
+            renderMonitor();
+          },
+        },
+        () => {
+          client.requestSync();
+        }
+      );
+
+      function renderMonitor(): void {
+        const stepLabel = document.getElementById('mon-step-label');
+        const phaseLabel = document.getElementById('mon-phase-label');
+        const grid = document.getElementById('mon-members-grid');
+
+        if (stepLabel) {
+          const name = STEP_NAMES[sessionSnap.currentStep] || 'Onbekend';
+          stepLabel.textContent = `Stap ${sessionSnap.currentStep}/7 — ${name}`;
+        }
+        if (phaseLabel) {
+          phaseLabel.textContent = sessionSnap.mdoPhase;
+        }
+
+        if (grid) {
+          grid.innerHTML = CORE_MDO_MEMBERS.map((m) => {
+            const joined = Boolean(sessionSnap.participants[m.memberId]);
+            const r1 = sessionSnap.round1Votes[m.memberId];
+            const r2 = sessionSnap.round2Votes[m.memberId];
+            const signed = Boolean(sessionSnap.signatures[m.memberId]);
+
+            const borderCls = signed
+              ? 'border-emerald-600 bg-emerald-950/35'
+              : joined
+                ? 'border-teal-700/70 bg-slate-900'
+                : 'border-slate-800 bg-slate-950/60 opacity-65';
+
+            return `<div class="rounded-[4px] border ${borderCls} p-2 space-y-1">
+              <div class="flex items-center justify-between">
+                <span class="font-bold text-slate-100">${escapeHtml(m.shortName)}</span>
+                <span class="text-[9.5px] ${joined ? 'text-emerald-400' : 'text-slate-500'}">
+                  ${joined ? '● Online' : '○ Wacht'}
+                </span>
+              </div>
+              <div class="flex items-center gap-1.5 text-[10px] text-slate-400">
+                <span class="${r1 ? 'text-teal-300 font-bold' : ''}">R1:${r1 || '-'}</span>
+                <span>•</span>
+                <span class="${r2 ? 'text-teal-300 font-bold' : ''}">R2:${r2 || '-'}</span>
+                <span>•</span>
+                <span class="${signed ? 'text-emerald-400 font-bold' : ''}">${signed ? '✓BIG' : 'BIG:-'}</span>
+              </div>
+            </div>`;
+          }).join('');
+        }
+
+        // Highlight actieve MDO-faseknop
+        document.querySelectorAll<HTMLButtonElement>('.regie-phase-btn').forEach((btn) => {
+          const p = btn.getAttribute('data-phase-btn');
+          const isActive = p === sessionSnap.mdoPhase;
+          btn.classList.toggle('ring-2', isActive);
+          btn.classList.toggle('ring-teal-400', isActive);
+        });
+      }
+
+      function unlockDashboard(): void {
+        try {
+          sessionStorage.setItem(PIN_STORAGE_KEY, '1');
+        } catch {}
+        document.getElementById('regie-pin-screen')?.classList.add('hidden');
+        document.getElementById('regie-dashboard')?.classList.remove('hidden');
+        renderPresets();
+        renderMonitor();
+        client.connect();
+      }
+
+      function renderPresets(): void {
+        const listEl = document.getElementById('preset-alerts-list');
+        if (!listEl) return;
+
+        listEl.innerHTML = REGIE_PRESET_ALERTS.map(
+          (preset, idx) => `<button
+            type="button"
+            data-preset-idx="${idx}"
+            class="regie-btn w-full py-2 px-2.5 rounded-[4px] bg-slate-900 hover:bg-slate-800 border border-slate-700/80 text-left text-[12px] text-slate-300 leading-snug"
+          >
+            ${escapeHtml(preset.message)}
+          </button>`
+        ).join('');
+
+        listEl.querySelectorAll<HTMLButtonElement>('[data-preset-idx]').forEach((btn) => {
+          btn.addEventListener('click', () => {
+            const idx = Number(btn.getAttribute('data-preset-idx'));
+            const item = REGIE_PRESET_ALERTS[idx];
+            if (!item) return;
+            vibrateDevice(20);
+            client.sendRegieAlert({ message: item.message, severity: item.severity });
+            showRegieToast(`✓ Melding verzonden (${item.severity})`);
+          });
+        });
+      }
+
+      // --- PIN Handlers ---
+      const pinInput = document.getElementById('pin-input') as HTMLInputElement | null;
+      const pinError = document.getElementById('pin-error');
+
+      pinInput?.addEventListener('input', () => {
+        pinError?.classList.add('hidden');
+        if (pinInput.value === VALID_PIN) {
+          vibrateDevice(25);
+          unlockDashboard();
+        }
+      });
+
+      document.getElementById('pin-form')?.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        if (pinInput?.value === VALID_PIN) {
+          vibrateDevice(25);
+          unlockDashboard();
+        } else {
+          pinError?.classList.remove('hidden');
+          if (pinInput) pinInput.value = '';
+        }
+      });
+
+      // --- Regie Controls ---
+      document.getElementById('regie-sync-btn')?.addEventListener('click', () => {
+        vibrateDevice(15);
+        client.requestSync();
+        showRegieToast('Sync aangevraagd...');
+      });
+
+      document.querySelectorAll<HTMLButtonElement>('[data-phase-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const phase = btn.getAttribute('data-phase-btn') as MdoPhase | null;
+          if (!phase) return;
+          vibrateDevice(25);
+          sessionSnap.mdoPhase = phase;
+          client.sendRegiePhase(phase);
+          renderMonitor();
+          showRegieToast(`✓ Fase -> ${phase}`);
+        });
+      });
+
+      // Severity selector
+      document.querySelectorAll<HTMLButtonElement>('[data-sev-btn]').forEach((btn) => {
+        btn.addEventListener('click', () => {
+          const sev = btn.getAttribute('data-sev-btn') as 'info' | 'warning' | 'urgent' | null;
+          if (!sev) return;
+          selectedSeverity = sev;
+
+          document.querySelectorAll<HTMLButtonElement>('[data-sev-btn]').forEach((b) => {
+            const bSev = b.getAttribute('data-sev-btn');
+            if (bSev === selectedSeverity) {
+              if (bSev === 'urgent') {
+                b.className =
+                  'sev-btn regie-btn py-1.5 rounded-[3px] bg-red-950 border border-red-500 text-red-200 font-bold';
+              } else if (bSev === 'warning') {
+                b.className =
+                  'sev-btn regie-btn py-1.5 rounded-[3px] bg-amber-950 border border-amber-500 text-amber-200 font-bold';
+              } else {
+                b.className =
+                  'sev-btn regie-btn py-1.5 rounded-[3px] bg-sky-950 border border-sky-500 text-sky-200 font-bold';
+              }
+            } else {
+              b.className =
+                'sev-btn regie-btn py-1.5 rounded-[3px] bg-slate-900 border border-slate-700 text-slate-400';
+            }
+          });
+        });
+      });
+
+      document.getElementById('alert-form')?.addEventListener('submit', (ev) => {
+        ev.preventDefault();
+        const input = document.getElementById('alert-custom-input') as HTMLInputElement | null;
+        const msg = input?.value.trim() || '';
+        if (!msg) return;
+
+        vibrateDevice(25);
+        client.sendRegieAlert({ message: msg, severity: selectedSeverity });
+        if (input) input.value = '';
+        showRegieToast('✓ Live melding naar TV gestuurd');
+      });
+
+      document.getElementById('force-prev-btn')?.addEventListener('click', () => {
+        vibrateDevice(20);
+        client.sendRegieForceStep('prev');
+        showRegieToast('← Vorige stap geforceerd');
+      });
+
+      document.getElementById('force-next-btn')?.addEventListener('click', () => {
+        vibrateDevice(20);
+        client.sendRegieForceStep('next');
+        showRegieToast('Volgende stap geforceerd →');
+      });
+
+      document.getElementById('reset-mdo-btn')?.addEventListener('click', () => {
+        if (!confirm('Weet u zeker dat u alle MDO-stemmen en handtekeningen wilt resetten?')) {
+          return;
+        }
+        vibrateDevice(40);
+        sessionSnap = createEmptyMdoSession(sessionSnap.currentStep);
+        client.sendRegieForceStep('reset_mdo');
+        renderMonitor();
+        showRegieToast('MDO-sessie gereset');
+      });
+
+      // Auto-unlock als PIN al eerder in deze tab-sessie is ingevoerd
+      try {
+        if (sessionStorage.getItem(PIN_STORAGE_KEY) === '1') {
+          unlockDashboard();
+        }
+      } catch {}
+    </script>
+  </body>
+</html>

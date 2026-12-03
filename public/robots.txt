@@ -1,6 +1,9 @@
 User-agent: *
 Allow: /
 Disallow: /thomas
+Disallow: /mdo
+Disallow: /thomas-regie
+Disallow: /assets/mdo/
 Disallow: /models/
 
 Sitemap: https://thijsraaijmakers.me/sitemap-index.xml

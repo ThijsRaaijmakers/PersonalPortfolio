@@ -141,7 +141,6 @@ import '../styles/global.css';
         display: none !important;
       }
 
-      /* Ademende licht-cyaan halo wanneer sensor wacht op duim boven de donkere scrim */
       @keyframes idleBiometricBreathe {
         0%,
         100% {
@@ -164,7 +163,6 @@ import '../styles/global.css';
         animation: idleBiometricBreathe 2.3s ease-in-out infinite;
       }
 
-      /* 104px Ultrasone gloed direct rondom de rand van een echte duim */
       .fp-thumb-halo-base {
         background: radial-gradient(
           circle,
@@ -178,7 +176,7 @@ import '../styles/global.css';
         background: radial-gradient(
           circle,
           rgba(248, 113, 113, 0.48) 0%,
-          rgba(185, 28, 28, 0.30) 54%,
+          rgba(185, 28, 28, 0.3) 54%,
           rgba(185, 28, 28, 0) 76%
         );
       }
@@ -217,6 +215,28 @@ import '../styles/global.css';
         animation: ultrasonicScanline 1.65s ease-in-out infinite;
       }
 
+      /* Doktersfoto pop-in overgang bij SIGN_RELEASE in Stap 5 */
+      @keyframes doctorPhotoPop {
+        0% {
+          opacity: 0;
+          transform: scale(0.88);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .doctor-photo-pop {
+        animation: doctorPhotoPop 0.38s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
+      .qr-svg-wrap svg {
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+
       .rx-stamp {
         transform: rotate(-7deg);
         letter-spacing: 0.07em;
@@ -225,7 +245,30 @@ import '../styles/global.css';
   </head>
 
   <body class="antialiased selection:bg-[#00666F]/15 selection:text-[#102A43]">
-    <!-- ROOT VIEWPORT CONTAINER: h-[100dvh] overflow-hidden op Stap 0-5, scrollable op Stap 6 -->
+    <!-- ========================================================= -->
+    <!-- LIVE GGZ-MELDKAMER OVERLAY (WERKT OP ELKE STAP, CLS = 0)  -->
+    <!-- ========================================================= -->
+    <div
+      id="meldkamer-overlay"
+      class="fixed top-0 left-0 right-0 z-50 pointer-events-none px-3 pt-2 -translate-y-full opacity-0 transition-all duration-300 ease-out"
+      style="margin-top: env(safe-area-inset-top);"
+    >
+      <div
+        id="meldkamer-card"
+        class="max-w-[440px] mx-auto rounded-[4px] bg-[#102A43] text-white border-l-4 border-l-[#38BDF8] border border-slate-700 shadow-lg px-3.5 py-2.5 space-y-1"
+      >
+        <div class="flex items-center justify-between gap-2 font-mono text-[10px] tracking-wider uppercase">
+          <span id="meldkamer-badge" class="text-sky-300 font-bold flex items-center gap-1.5">
+            <span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse"></span>
+            <span>MELDING BEHANDELCENTRALE • LIVE</span>
+          </span>
+          <span class="text-slate-400">NL-2026-STR-04</span>
+        </div>
+        <p id="meldkamer-text" class="text-[14px] font-semibold leading-snug text-white"></p>
+      </div>
+    </div>
+
+    <!-- ROOT VIEWPORT CONTAINER: h-[100dvh] overflow-hidden op Stap 0-6, scrollable op Stap 7 -->
     <div
       id="app-root"
       class="h-[100dvh] max-h-[100dvh] overflow-hidden flex flex-col bg-[#F4F7F8]"
@@ -270,10 +313,10 @@ import '../styles/global.css';
             </div>
           </button>
 
-          <!-- Rechts: Stap X/6 + Fullscreen-knop -->
+          <!-- Rechts: Stap X/7 + Fullscreen-knop -->
           <div class="flex items-center gap-2">
             <span id="header-step-label" class="font-mono text-[11.5px] font-semibold text-slate-600">
-              Stap 0/6
+              Stap 0/7
             </span>
             <button
               id="header-fs-btn"
@@ -296,7 +339,7 @@ import '../styles/global.css';
           <div
             id="header-progress-bar"
             class="h-full bg-[#00666F] transition-all duration-300 ease-out"
-            style="width: 8%;"
+            style="width: 7%;"
           ></div>
         </div>
       </header>
@@ -412,7 +455,6 @@ import '../styles/global.css';
         <!-- STAP 1: GEZICHTSSCAN + STRAKKE EMOTIE-WEERGAVE (CLS = 0)  -->
         <!-- ========================================================= -->
         <section id="step-1" class="hidden flex flex-col justify-start gap-2">
-          <!-- VAST SLOT 1 (54px): Fase-header (0px shift bij overgang 1A -> 1B) -->
           <div class="ggz-surface shrink-0 h-[54px] px-3 py-1.5 flex flex-col justify-center overflow-hidden">
             <div class="flex items-center justify-between gap-2">
               <span
@@ -431,7 +473,6 @@ import '../styles/global.css';
             </p>
           </div>
 
-          <!-- VAST SLOT 2 (44dvh, verankerd op vaste positie — verschuift NOOIT) -->
           <div
             id="step1-camera-frame"
             class="relative shrink-0 h-[44dvh] min-h-[215px] max-h-[375px] w-full bg-slate-900 rounded-[4px] overflow-hidden border border-[#D9E2EC]"
@@ -463,7 +504,6 @@ import '../styles/global.css';
             </div>
           </div>
 
-          <!-- VAST SLOT 3 (68px): Eén strakke klinische emotie- & 3s voortgangsbalk -->
           <div class="ggz-surface shrink-0 h-[68px] px-3 py-2 flex flex-col justify-between">
             <div class="flex items-center justify-between gap-2 font-mono text-[11px]">
               <div class="flex items-center gap-1.5 min-w-0">
@@ -498,7 +538,6 @@ import '../styles/global.css';
             </div>
           </div>
 
-          <!-- VAST SLOT 4 (46px): Klinische Statusmelding -->
           <div
             id="step1-status-box"
             class="ggz-surface shrink-0 h-[46px] px-3 py-1.5 flex items-center text-[12px] font-semibold text-[#102A43] leading-[15.5px] overflow-hidden"
@@ -506,7 +545,6 @@ import '../styles/global.css';
             Biometrische modellen initialiseren...
           </div>
 
-          <!-- VAST SLOT 5 (26px): Identiteit & Match Telemetrie -->
           <div class="ggz-surface shrink-0 h-[26px] grid grid-cols-2 divide-x divide-slate-200 items-center font-mono text-[10.5px]">
             <div class="px-2.5 flex items-center justify-between min-w-0">
               <span class="text-slate-500 shrink-0">ID:</span>
@@ -518,7 +556,6 @@ import '../styles/global.css';
             </div>
           </div>
 
-          <!-- VAST SLOT 6 (34px): Gereserveerde Knopruimte (opacity-0 -> CLS = 0) -->
           <div class="relative shrink-0 h-[34px]">
             <button
               id="therapist-test-btn"
@@ -542,7 +579,6 @@ import '../styles/global.css';
         <!-- STAP 2: KLINISCHE ANAMNESE (SCHOONFAMILIE + DEADPAN FLIP) -->
         <!-- ========================================================= -->
         <section id="step-2" class="hidden flex flex-col justify-start gap-2.5">
-          <!-- VRAAG 2.1: Schoonfamilie-slider met vertraagde, subtiele drift -->
           <div id="q2-card-1" class="ggz-surface p-4 space-y-3">
             <div class="flex items-center justify-between border-b border-slate-200 pb-2">
               <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
@@ -580,7 +616,6 @@ import '../styles/global.css';
               </div>
             </div>
 
-            <!-- Vast gereserveerd feedback-slot (64px) zodat knop nooit verspringt -->
             <div
               id="q2-1-feedback"
               class="h-[64px] rounded-[4px] px-3 py-2 flex items-center text-[12.5px] leading-snug border border-transparent opacity-0 pointer-events-none transition-opacity"
@@ -595,7 +630,6 @@ import '../styles/global.css';
             </button>
           </div>
 
-          <!-- VRAAG 2.2: Subtiele, Deadpan Switch naar Therapie-uren -->
           <div id="q2-card-2" class="hidden ggz-surface p-4 space-y-3">
             <div class="flex items-center justify-between border-b border-slate-200 pb-2">
               <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
@@ -638,7 +672,6 @@ import '../styles/global.css';
               </div>
             </div>
 
-            <!-- Vast gereserveerd feedback-slot (54px) -->
             <div
               id="q2-2-feedback"
               class="h-[54px] rounded-[4px] px-3 py-1.5 flex items-center text-[12.5px] leading-snug border-l-4 border-l-[#00666F] bg-[#F0F9FA] text-[#102A43] opacity-0 pointer-events-none transition-opacity"
@@ -653,7 +686,6 @@ import '../styles/global.css';
             </button>
           </div>
 
-          <!-- VRAAG 2.3: De Kruidenpotjes-ontsnapping -->
           <div id="q2-card-3" class="hidden ggz-surface p-4 space-y-3">
             <div class="flex items-center justify-between border-b border-slate-200 pb-2">
               <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
@@ -695,7 +727,6 @@ import '../styles/global.css';
         <!-- STAP 3: BRIEFING (3A) + SAMSUNG SCRIM & PPG-SCAN (3B)     -->
         <!-- ========================================================= -->
         <section id="step-3" class="hidden flex flex-col justify-start gap-2.5">
-          <!-- SUB-STAP 3A: Pre-Scan Briefing -->
           <div id="step3-briefing" class="ggz-surface p-4 space-y-3.5">
             <div class="flex items-center justify-between border-b border-slate-200 pb-2">
               <span class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
@@ -744,9 +775,7 @@ import '../styles/global.css';
             </button>
           </div>
 
-          <!-- SUB-STAP 3B: Live 14,5-seconden PPG/GSR Scan + Samsung Biometric Scrim -->
           <div id="step3-live" class="hidden flex flex-col justify-start gap-2">
-            <!-- 1. BOVENIN: Medische ECG/GSR Monitor -->
             <div class="ggz-surface shrink-0 overflow-hidden">
               <div class="px-3 py-1 bg-[#102A43] text-white flex items-center justify-between text-[10px] font-mono">
                 <span class="tracking-wider text-slate-300">BIO-OPTISCHE TELEMETRIE</span>
@@ -777,7 +806,6 @@ import '../styles/global.css';
               <canvas id="ecg-canvas" class="w-full h-[132px] block"></canvas>
             </div>
 
-            <!-- 2. GOED ZICHTBARE VOORTGANGSBALK (direct onder monitor, volledig vrij van duim) -->
             <div class="ggz-surface shrink-0 px-3 py-2 space-y-1">
               <div class="flex items-center justify-between font-mono text-[11px]">
                 <span id="ecg-progress-label" class="font-bold text-[#00666F]">
@@ -794,7 +822,6 @@ import '../styles/global.css';
               </div>
             </div>
 
-            <!-- 3. MIDDEN: Omkaderde Controlevraag + Vaste 1-regelige Statusbalk -->
             <div class="ggz-surface shrink-0 p-3 space-y-1.5">
               <div class="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#00666F]">
                 LEES HARDOP VOOR &amp; BEANTWOORD:
@@ -810,7 +837,6 @@ import '../styles/global.css';
               </div>
             </div>
 
-            <!-- SAMSUNG ONE UI DIMMING SCRIM (z-20: over monitor/vraag, ONDER sensor z-30) -->
             <div
               id="step3-scrim"
               class="samsung-biometric-scrim opacity-100 flex flex-col items-center justify-end pb-[26dvh] px-6"
@@ -823,7 +849,6 @@ import '../styles/global.css';
               </div>
             </div>
 
-            <!-- 4A. ONDERAAN (z-30, BOVEN scrim): Samsung One UI Ultrasone Vingerafdruksensor -->
             <div id="ecg-scanner-wrap" class="samsung-fp-anchor flex flex-col items-center">
               <span
                 id="fp-hint-label"
@@ -843,19 +868,16 @@ import '../styles/global.css';
               >
                 <div class="absolute -inset-4 rounded-full"></div>
 
-                <!-- Subtiele ademende halo in wachtstand boven de donkere scrim -->
                 <div
                   id="fp-idle-halo"
                   class="fp-idle-halo absolute -inset-3 rounded-full pointer-events-none"
                 ></div>
 
-                <!-- 104px Ultrasone gloed direct rondom de duim (steekt zichtbaar buiten duimrand uit) -->
                 <div
                   id="fp-thumb-halo"
                   class="hidden fp-thumb-halo-base absolute left-1/2 top-1/2 -translate-x-1/2 -translate-y-1/2 w-[104px] h-[104px] rounded-full pointer-events-none"
                 ></div>
 
-                <!-- Ultrasone scanlijn tijdens vingercontact -->
                 <div id="fp-ultrasonic-fx" class="hidden absolute inset-0 rounded-full overflow-hidden pointer-events-none">
                   <div
                     id="fp-scanline"
@@ -863,7 +885,6 @@ import '../styles/global.css';
                   ></div>
                 </div>
 
-                <!-- 72x72 Cirkel + Voortgangsring -->
                 <svg
                   width="72"
                   height="72"
@@ -894,7 +915,6 @@ import '../styles/global.css';
                   />
                 </svg>
 
-                <!-- Samsung One UI 7/8 Vingerafdruk SVG -->
                 <svg
                   id="fp-icon-svg"
                   width="48"
@@ -917,7 +937,6 @@ import '../styles/global.css';
               </div>
             </div>
 
-            <!-- 4B. ONDERAAN NA 14,5s: Rood GGZ-Conclusiekader -->
             <div
               id="ecg-result-card"
               class="hidden ggz-surface border-l-4 border-l-[#B91C1C] bg-[#FEF2F2] p-3 space-y-2"
@@ -1033,7 +1052,7 @@ import '../styles/global.css';
                   type="button"
                   class="ggz-btn w-full py-2 px-3 rounded-[4px] font-semibold text-[14.5px] text-white bg-[#00666F] hover:bg-[#005259]"
                 >
-                  Doorgaan naar heteroanamnese
+                  Doorgaan naar multidisciplinair overleg (MDO)
                 </button>
               </div>
             </div>
@@ -1049,33 +1068,155 @@ import '../styles/global.css';
         </section>
 
         <!-- ========================================================= -->
-        <!-- STAP 5: VERPLICHTE HETEROANAMNESE (MEVR. A. RAAIJMAKERS)  -->
+        <!-- STAP 5: MULTIDISCIPLINAIR OVERLEG (MDO) — ZERO SCROLL     -->
         <!-- ========================================================= -->
-        <section id="step-5" class="hidden flex flex-col justify-start gap-2.5">
-          <div id="step5-handoff" class="ggz-surface p-4 space-y-3.5">
+        <section id="step-5" class="hidden flex flex-col justify-start gap-2">
+          <!-- 5.1 SUBFASE LOBBY: QR-CODE + 4 BEHANDELTEAM-SLOTS -->
+          <div id="mdo-view-lobby" class="flex flex-col justify-start gap-2">
+            <div class="ggz-surface p-3 space-y-2">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-1.5">
+                <span class="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#00666F]">
+                  MULTIDISCIPLINAIR OVERLEG (MDO) • SPOEDOPROEP
+                </span>
+                <span class="font-mono text-[10px] text-slate-400">ART. 6 WVGGZ</span>
+              </div>
+
+              <div class="flex items-center gap-3">
+                <div
+                  id="mdo-qr-container"
+                  class="qr-svg-wrap w-[132px] h-[132px] shrink-0 p-1.5 bg-white border border-[#D9E2EC] rounded-[4px]"
+                  aria-label="QR-code voor MDO deelname"
+                ></div>
+
+                <div class="min-w-0 flex-1 space-y-1.5">
+                  <div class="text-[14px] font-bold text-[#102A43] leading-snug">
+                    Oproep Behandelcommissie
+                  </div>
+                  <p class="text-[12px] text-slate-600 leading-snug">
+                    Aanwezige familieleden worden verzocht de QR-code te scannen om zitting te nemen in het behandelteam.
+                  </p>
+                  <div
+                    id="mdo-short-url"
+                    class="inline-block px-2 py-1 rounded-[3px] bg-[#F0F9FA] border border-[#00666F]/30 font-mono text-[11.5px] font-bold text-[#00666F] break-all"
+                  >
+                    thijsraaijmakers.me/mdo
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <!-- 4 Vaste Slots voor Manuel, Mary, Anouk en Jesse (zónder doktersfoto in lobby) -->
+            <div id="mdo-lobby-slots" class="space-y-1.5"></div>
+
+            <div class="ggz-surface px-3 py-2 flex items-center justify-between text-[11.5px] font-mono text-slate-500">
+              <span>Wacht op vrijgave door hoofdbehandelaar...</span>
+              <span id="mdo-lobby-count" class="font-bold text-[#00666F]">0 / 4 verbonden</span>
+            </div>
+          </div>
+
+          <!-- 5.2 SUBFASES STEMRONDE 1 & 2 (VOTING + RESULTS) -->
+          <div id="mdo-view-round" class="hidden flex flex-col justify-start gap-2">
+            <div class="ggz-surface p-3 space-y-1.5">
+              <div class="flex items-center justify-between border-b border-slate-200 pb-1">
+                <span
+                  id="mdo-round-code"
+                  class="text-[10.5px] font-mono font-bold uppercase tracking-wider text-[#00666F]"
+                >
+                  MDO-RONDE 1/2
+                </span>
+                <span id="mdo-round-mode-badge" class="font-mono text-[10px] font-semibold text-slate-500">
+                  STEMMING GEOPEND
+                </span>
+              </div>
+
+              <h2 id="mdo-round-title" class="text-[15.5px] font-bold text-[#102A43] leading-snug">
+                Ronde 1 — Klinische Oorzaakanalyse
+              </h2>
+
+              <p id="mdo-round-statement" class="text-[13px] text-slate-700 leading-snug">
+                Stelling laden...
+              </p>
+            </div>
+
+            <!-- Paneel tijdens stemmen -->
+            <div id="mdo-round-voting-panel" class="ggz-surface p-3 space-y-2.5">
+              <div class="flex items-baseline justify-between">
+                <span class="text-[12px] text-slate-600 font-medium">Voortgang stemming:</span>
+                <span id="mdo-vote-counter" class="font-mono text-[15px] font-bold text-[#00666F]">
+                  0 / 4 behandelaren hebben gestemd
+                </span>
+              </div>
+
+              <!-- 4 Naam-chips -->
+              <div id="mdo-vote-chips" class="grid grid-cols-4 gap-1.5 font-mono text-[11px]"></div>
+
+              <!-- Referentielijst van opties op de TV -->
+              <div id="mdo-options-preview" class="space-y-1 pt-1 border-t border-slate-200"></div>
+            </div>
+
+            <!-- Paneel tijdens uitslag (horizontale GGZ-balkgrafiek) -->
+            <div id="mdo-round-results-panel" class="hidden ggz-surface p-3 space-y-2">
+              <div class="flex items-center justify-between text-[11px] font-mono text-slate-500">
+                <span>VASTGESTELDE UITSLAG BEHANDELTEAM</span>
+                <span id="mdo-results-total">0 stemmen</span>
+              </div>
+              <div id="mdo-results-bars" class="space-y-2"></div>
+            </div>
+          </div>
+
+          <!-- 5.3 SUBFASE SIGNING: 2x2 DOKTERSFOTO-VRIJGAVE -->
+          <div id="mdo-view-signing" class="hidden flex flex-col justify-start gap-2">
+            <div class="ggz-surface px-3 py-2">
+              <div class="text-[12px] font-mono font-bold uppercase tracking-wide text-[#00666F]">
+                UNANIEME VRIJGAVE NOODMEDICATIE
+              </div>
+              <div class="text-[12px] text-slate-600 leading-snug">
+                Wacht op digitale BIG-ondertekening door alle commissieleden
+              </div>
+            </div>
+
+            <!-- 2x2 Grid voor Manuel, Mary, Anouk, Jesse -->
+            <div id="mdo-signing-grid" class="grid grid-cols-2 gap-2"></div>
+
+            <!-- Onderste statusbalk -->
+            <div
+              id="mdo-signing-footer"
+              class="ggz-surface h-[34px] px-3 flex items-center justify-between font-mono text-[11.5px] text-slate-600"
+            >
+              <span id="mdo-signing-status-text">Wachtend op ondertekening...</span>
+              <span id="mdo-signing-count" class="font-bold text-[#00666F]">0 / 4</span>
+            </div>
+          </div>
+        </section>
+
+        <!-- ========================================================= -->
+        <!-- STAP 6: FINALE HETEROANAMNESE DOOR ANOUK RAAIJMAKERS      -->
+        <!-- ========================================================= -->
+        <section id="step-6" class="hidden flex flex-col justify-start gap-2.5">
+          <div id="step6-handoff" class="ggz-surface p-4 space-y-3.5">
             <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold border-b border-slate-200 pb-2">
-              Protocol Art. 8 • Verplichte Heteroanamnese
+              Protocol Art. 8 • Finale Bekrachtiging Hoofdreferent
             </div>
 
             <div class="border-l-4 border-l-[#B45309] bg-[#FEF9EC] border border-[#F3E8C8] p-3 rounded-[3px] space-y-1.5">
               <h2 class="text-[17px] font-bold text-[#92400E] leading-snug">
-                Zelfrapportage ongeldig verklaard
+                Unaniem MDO-advies vastgesteld
               </h2>
-              <p class="text-[14.5px] text-[#102A43] leading-relaxed">
-                Op grond van de gemeten stresspiek (<strong>148 BPM</strong>) is een onafhankelijke <strong>heteroanamnese</strong> vereist. Overhandig dit toestel nu aan partner / wettelijk referent: <strong>Mevr. A. (Anouk) Raaijmakers</strong>.
+              <p class="text-[14px] text-[#102A43] leading-relaxed">
+                De MDO-commissie heeft unaniem ingestemd met noodinterventie. Alleen partner en hoofdreferent <strong>Mevr. A. (Anouk) Raaijmakers</strong> kan het definitieve urgentieniveau bekrachtigen. Overhandig dit toestel nu aan Anouk Raaijmakers.
               </p>
             </div>
 
             <button
-              id="step5-anouk-ready-btn"
+              id="step6-anouk-ready-btn"
               type="button"
               class="ggz-btn w-full py-3 px-4 rounded-[4px] font-semibold text-[15px] text-white bg-[#00666F] hover:bg-[#005259]"
             >
-              Ik ben Anouk Raaijmakers — start beoordeling
+              Ik ben Anouk Raaijmakers — start finale beoordeling
             </button>
           </div>
 
-          <div id="step5-vote" class="hidden ggz-surface p-4 space-y-4">
+          <div id="step6-vote" class="hidden ggz-surface p-4 space-y-4">
             <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold border-b border-slate-200 pb-2">
               Referentverklaring • Mevr. A. (Anouk) Raaijmakers
             </div>
@@ -1103,7 +1244,7 @@ import '../styles/global.css';
             </div>
           </div>
 
-          <div id="step5-compiling" class="hidden ggz-surface p-6 text-center space-y-3">
+          <div id="step6-compiling" class="hidden ggz-surface p-6 text-center space-y-3">
             <div class="w-8 h-8 mx-auto border-3 border-[#D9E2EC] border-t-[#00666F] rounded-full animate-spin"></div>
             <div class="text-[15px] font-bold text-[#102A43]">
               Klinisch dossier NL-2026-STR-04 samenstellen...<br />
@@ -1113,9 +1254,9 @@ import '../styles/global.css';
         </section>
 
         <!-- ========================================================= -->
-        <!-- STAP 6: HET OFFICIËLE APOTHEEKRECEPT (Rx) — SCROLLBAAR    -->
+        <!-- STAP 7: HET OFFICIËLE APOTHEEKRECEPT (Rx) — SCROLLBAAR    -->
         <!-- ========================================================= -->
-        <section id="step-6" class="hidden pb-12 space-y-3">
+        <section id="step-7" class="hidden pb-12 space-y-3">
           <div class="ggz-surface overflow-hidden">
             <div class="bg-[#F8FAFB] border-b border-[#D9E2EC] px-4 py-3 flex items-center justify-between gap-2">
               <div>
@@ -1258,7 +1399,7 @@ import '../styles/global.css';
                     </span>
                   </div>
                   <div class="flex flex-col gap-0.5 px-3 py-2 bg-[#F8FAFB]">
-                    <span class="text-slate-600">Heteroanamnese (referent):</span>
+                    <span class="text-slate-600">Heteroanamnese (hoofdreferent):</span>
                     <span id="rx-anouk-val" class="font-mono font-semibold text-[#00666F]">
                       Bevestigd door referent Mevr. A. (Anouk) Raaijmakers
                     </span>
@@ -1266,6 +1407,28 @@ import '../styles/global.css';
                 </div>
               </div>
 
+              <!-- NIEUW: MDO-Bevindingen -->
+              <div class="space-y-1.5">
+                <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+                  MDO-Bevindingen Behandelteam
+                </div>
+                <div class="border border-[#D9E2EC] rounded-[4px] divide-y divide-slate-200 text-[12.5px]">
+                  <div class="px-3 py-2 bg-[#F8FAFB] space-y-0.5">
+                    <span class="text-[10.5px] font-mono uppercase text-slate-500 block">
+                      Ronde 1 • Oorzaakanalyse
+                    </span>
+                    <span id="rx-mdo-r1" class="font-semibold text-[#102A43] block leading-snug"></span>
+                  </div>
+                  <div class="px-3 py-2 space-y-0.5">
+                    <span class="text-[10.5px] font-mono uppercase text-slate-500 block">
+                      Ronde 2 • Spoedinterventie
+                    </span>
+                    <span id="rx-mdo-r2" class="font-semibold text-[#102A43] block leading-snug"></span>
+                  </div>
+                </div>
+              </div>
+
+              <!-- Diagnose -->
               <div class="rounded-[4px] border-l-4 border-l-[#B45309] bg-[#FEF9EC] border border-[#F3E8C8] p-3 space-y-1">
                 <div class="text-[10.5px] uppercase tracking-wider font-bold text-[#92400E]">
                   Vastgestelde Diagnose (DSM-KERST • GGZ-2026-HT)
@@ -1275,6 +1438,7 @@ import '../styles/global.css';
                 </p>
               </div>
 
+              <!-- Voorgeschreven Medicatie -->
               <div class="space-y-2">
                 <div class="flex items-center justify-between">
                   <div class="flex items-center gap-2">
@@ -1309,6 +1473,14 @@ import '../styles/global.css';
                     </div>
                   </div>
                 </div>
+              </div>
+
+              <!-- NIEUW: Goedgekeurd door MDO-Commissie (2x2 Doktersfoto's + BIG) -->
+              <div class="space-y-2 pt-1">
+                <div class="text-[11px] uppercase tracking-wider text-slate-500 font-semibold">
+                  Goedgekeurd door MDO-Commissie
+                </div>
+                <div id="rx-mdo-doctors-grid" class="grid grid-cols-2 gap-2"></div>
               </div>
             </div>
 
@@ -1359,10 +1531,12 @@ import '../styles/global.css';
     </div>
 
     <script>
+      import QRCode from 'qrcode';
       import {
         initClinicalAudio,
         playClinicalTick,
         playMedicalError,
+        playMeldkamerAlert,
         playScanConfirm,
         playStartChime,
         stopVibration,
@@ -1370,6 +1544,18 @@ import '../styles/global.css';
       } from '../lib/thomas/audioSynth';
       import { ClinicalEcgMonitor } from '../lib/thomas/ecgMonitor';
       import { ClinicalFaceScanner, preloadFaceModels } from '../lib/thomas/faceScanner';
+      import {
+        buildDoctorFallbackDataUrl,
+        computeRoundTally,
+        CORE_MDO_MEMBERS,
+        MDO_ROUNDS,
+        type MdoPhase,
+      } from '../lib/thomas/mdoConfig';
+      import {
+        MdoRealtimeClient,
+        type MdoSharedSessionState,
+        type RegieAlertPayload,
+      } from '../lib/thomas/mdoRealtime';
       import { ClinicalSpeechVerifier } from '../lib/thomas/speechCheck';
       import {
         formatDutchNumber,
@@ -1378,6 +1564,7 @@ import '../styles/global.css';
         goToStep,
         nextStep,
         prevStep,
+        resetMdoDataOnly,
         resetState,
         subscribe,
         updateState,
@@ -1396,6 +1583,249 @@ import '../styles/global.css';
 
       function formatCleanStepNumber(val: number): string {
         return Number.isInteger(val) ? val.toString() : formatDutchNumber(val, 1);
+      }
+
+      function escapeHtml(str: string): string {
+        return str
+          .replace(/&/g, '&amp;')
+          .replace(/</g, '&lt;')
+          .replace(/>/g, '&gt;')
+          .replace(/"/g, '&quot;');
+      }
+
+      // =========================================================
+      // 0. LIVE GGZ-MELDKAMER OVERLAY & REALTIME BRIDGE
+      // =========================================================
+      let meldkamerHideTimer: number | null = null;
+      let mdoFinishTimer: number | null = null;
+      let mdoClient: MdoRealtimeClient | null = null;
+
+      function showMeldkamerNotification(payload: RegieAlertPayload): void {
+        const overlay = document.getElementById('meldkamer-overlay');
+        const card = document.getElementById('meldkamer-card');
+        const badge = document.getElementById('meldkamer-badge');
+        const text = document.getElementById('meldkamer-text');
+        if (!overlay || !card || !badge || !text) return;
+
+        if (meldkamerHideTimer !== null) {
+          clearTimeout(meldkamerHideTimer);
+          meldkamerHideTimer = null;
+        }
+
+        text.textContent = payload.message;
+
+        if (payload.severity === 'urgent') {
+          card.className =
+            'max-w-[440px] mx-auto rounded-[4px] bg-[#7F1D1D] text-white border-l-4 border-l-[#FCA5A5] border border-red-800 shadow-lg px-3.5 py-2.5 space-y-1';
+          badge.innerHTML =
+            '<span class="w-1.5 h-1.5 rounded-full bg-red-300 animate-ping"></span><span class="text-red-200">MELDING BEHANDELCENTRALE • URGENT</span>';
+          vibrateDevice([70, 45, 95]);
+        } else if (payload.severity === 'warning') {
+          card.className =
+            'max-w-[440px] mx-auto rounded-[4px] bg-[#1E293B] text-white border-l-4 border-l-[#FBBF24] border border-amber-700/60 shadow-lg px-3.5 py-2.5 space-y-1';
+          badge.innerHTML =
+            '<span class="w-1.5 h-1.5 rounded-full bg-amber-400 animate-pulse"></span><span class="text-amber-300">MELDING BEHANDELCENTRALE • WAARSCHUWING</span>';
+        } else {
+          card.className =
+            'max-w-[440px] mx-auto rounded-[4px] bg-[#102A43] text-white border-l-4 border-l-[#38BDF8] border border-slate-700 shadow-lg px-3.5 py-2.5 space-y-1';
+          badge.innerHTML =
+            '<span class="w-1.5 h-1.5 rounded-full bg-sky-400 animate-pulse"></span><span class="text-sky-300">MELDING BEHANDELCENTRALE • LIVE</span>';
+        }
+
+        playMeldkamerAlert(payload.severity);
+
+        overlay.classList.remove('-translate-y-full', 'opacity-0');
+        overlay.classList.add('translate-y-0', 'opacity-100');
+
+        meldkamerHideTimer = window.setTimeout(() => {
+          overlay.classList.remove('translate-y-0', 'opacity-100');
+          overlay.classList.add('-translate-y-full', 'opacity-0');
+          meldkamerHideTimer = null;
+        }, 6500);
+      }
+
+      function buildCurrentMdoSnapshot(): MdoSharedSessionState {
+        const s = getState();
+        return {
+          currentStep: s.currentStep,
+          mdoPhase: s.mdoPhase,
+          participants: s.mdoParticipants,
+          round1Votes: s.mdoRound1Votes,
+          round2Votes: s.mdoRound2Votes,
+          signatures: s.mdoSignatures,
+        };
+      }
+
+      function broadcastHostSync(): void {
+        mdoClient?.sendStateSync(buildCurrentMdoSnapshot());
+        const s = getState();
+        mdoClient?.sendThomasStatus(s.currentStep, s.mdoPhase);
+      }
+
+      function initRealtimeHost(): void {
+        mdoClient = new MdoRealtimeClient(
+          {
+            onParticipantJoin: (profile) => {
+              const s = getState();
+              const isNew = !s.mdoParticipants[profile.memberId];
+              updateState({
+                mdoParticipants: {
+                  ...s.mdoParticipants,
+                  [profile.memberId]: profile,
+                },
+              });
+              if (isNew && s.currentStep === 5) {
+                playClinicalTick();
+              }
+              if (s.currentStep === 5) {
+                renderStep5MdoUi();
+              }
+              broadcastHostSync();
+            },
+
+            onVoteSubmit: ({ round, memberId, optionId }) => {
+              const s = getState();
+              if (round === 1) {
+                updateState({
+                  mdoRound1Votes: { ...s.mdoRound1Votes, [memberId]: optionId },
+                });
+              } else {
+                updateState({
+                  mdoRound2Votes: { ...s.mdoRound2Votes, [memberId]: optionId },
+                });
+              }
+              if (s.currentStep === 5) {
+                playClinicalTick();
+                renderStep5MdoUi();
+              }
+              broadcastHostSync();
+            },
+
+            onSignRelease: ({ memberId, signedAt }) => {
+              const s = getState();
+              const alreadySigned = Boolean(s.mdoSignatures[memberId]);
+              updateState({
+                mdoSignatures: {
+                  ...s.mdoSignatures,
+                  [memberId]: signedAt || new Date().toISOString(),
+                },
+              });
+              if (!alreadySigned && s.currentStep === 5) {
+                playScanConfirm();
+                vibrateDevice(35);
+              }
+              if (s.currentStep === 5) {
+                renderStep5MdoUi(memberId);
+                checkUnanimousSigningComplete();
+              }
+              broadcastHostSync();
+            },
+
+            onRegiePhase: ({ phase }) => {
+              handlePhaseTransitionFromRegie(phase);
+            },
+
+            onRegieAlert: (payload) => {
+              showMeldkamerNotification(payload);
+            },
+
+            onRegieForceStep: ({ action }) => {
+              if (action === 'next') {
+                nextStep();
+              } else if (action === 'prev') {
+                prevStep();
+              } else if (action === 'reset_mdo') {
+                if (mdoFinishTimer !== null) {
+                  clearTimeout(mdoFinishTimer);
+                  mdoFinishTimer = null;
+                }
+                const targetPhase: MdoPhase = getState().currentStep === 5 ? 'lobby' : 'idle';
+                resetMdoDataOnly(targetPhase);
+                if (getState().currentStep === 5) {
+                  renderStep5MdoUi();
+                }
+                broadcastHostSync();
+              }
+            },
+
+            onRequestSync: () => {
+              broadcastHostSync();
+            },
+          },
+          () => {
+            broadcastHostSync();
+          }
+        );
+
+        mdoClient.connect();
+      }
+
+      function handlePhaseTransitionFromRegie(phase: MdoPhase): void {
+        if (mdoFinishTimer !== null) {
+          clearTimeout(mdoFinishTimer);
+          mdoFinishTimer = null;
+        }
+
+        if (phase === 'completed') {
+          updateState({ mdoPhase: 'completed' });
+          broadcastHostSync();
+          if (getState().currentStep === 5) {
+            triggerMdoCompletionBannerAndAdvance();
+          } else {
+            goToStep(6);
+          }
+          return;
+        }
+
+        // Als Thomas nog niet op Stap 5 stond maar Regie start een MDO-fase, schakel naar Stap 5
+        if (getState().currentStep !== 5 && phase !== 'idle') {
+          updateState({ mdoPhase: phase });
+          goToStep(5);
+          return;
+        }
+
+        updateState({ mdoPhase: phase });
+        if (phase === 'round1_results' || phase === 'round2_results') {
+          playScanConfirm();
+        } else {
+          playClinicalTick();
+        }
+        renderStep5MdoUi();
+        broadcastHostSync();
+      }
+
+      function checkUnanimousSigningComplete(): void {
+        const s = getState();
+        if (s.currentStep !== 5 || s.mdoPhase !== 'signing') return;
+
+        // Bepaal verbonden behandelaren (als er ten minste 1 verbonden is; anders alle 4 core leden)
+        const connectedIds = Object.keys(s.mdoParticipants);
+        const requiredIds =
+          connectedIds.length > 0 ? connectedIds : CORE_MDO_MEMBERS.map((m) => m.memberId);
+
+        const allSigned =
+          requiredIds.length > 0 && requiredIds.every((id) => Boolean(s.mdoSignatures[id]));
+
+        if (allSigned && mdoFinishTimer === null) {
+          updateState({ mdoPhase: 'completed' });
+          broadcastHostSync();
+          triggerMdoCompletionBannerAndAdvance();
+        }
+      }
+
+      function triggerMdoCompletionBannerAndAdvance(): void {
+        const footer = document.getElementById('mdo-signing-footer');
+        const statusTxt = document.getElementById('mdo-signing-status-text');
+        if (footer && statusTxt) {
+          footer.className =
+            'rounded-[4px] h-[34px] px-3 flex items-center justify-between font-mono text-[11.5px] bg-[#1F7A4C] text-white font-bold';
+          statusTxt.textContent = '✓ UNANIEM BESLUIT VASTGESTELD';
+        }
+        playScanConfirm();
+        mdoFinishTimer = window.setTimeout(() => {
+          mdoFinishTimer = null;
+          goToStep(6);
+        }, 1500);
       }
 
       // =========================================================
@@ -1505,13 +1935,12 @@ import '../styles/global.css';
       });
 
       // =========================================================
-      // 2. VIEWPORT LOCK & MODULE CLEANUP
+      // 2. VIEWPORT LOCK & MODULE CLEANUP (7 STAPPEN)
       // =========================================================
       let faceScanner: ClinicalFaceScanner | null = null;
       let ecgMonitor: ClinicalEcgMonitor | null = null;
       let speechVerifier: ClinicalSpeechVerifier | null = null;
 
-      // Stap 2.1 drift-timers zodat cleanup altijd schoon is
       let driftDelayTimer: number | null = null;
       let driftUnlockTimer: number | null = null;
       let sliderDriftRaf: number | null = null;
@@ -1533,6 +1962,10 @@ import '../styles/global.css';
 
       function stopAllActiveModules(): void {
         cancelStep2DriftTimers();
+        if (mdoFinishTimer !== null) {
+          clearTimeout(mdoFinishTimer);
+          mdoFinishTimer = null;
+        }
         faceScanner?.stop();
         ecgMonitor?.stop();
         speechVerifier?.stop();
@@ -1540,13 +1973,14 @@ import '../styles/global.css';
       }
 
       const STEP_PROGRESS_PCT: Record<IntakeStep, number> = {
-        0: 8,
-        1: 22,
-        2: 40,
-        3: 58,
-        4: 75,
-        5: 90,
-        6: 100,
+        0: 7,
+        1: 19,
+        2: 33,
+        3: 48,
+        4: 62,
+        5: 78,
+        6: 91,
+        7: 100,
       };
 
       function renderActiveStep(step: IntakeStep): void {
@@ -1556,7 +1990,7 @@ import '../styles/global.css';
         const appMain = document.getElementById('app-main');
 
         if (appRoot && appMain) {
-          if (step === 6) {
+          if (step === 7) {
             appRoot.className = 'min-h-[100dvh] overflow-y-auto flex flex-col bg-[#F4F7F8]';
             appMain.className =
               'w-full max-w-[440px] mx-auto flex-1 flex flex-col justify-start px-3.5 py-3 gap-3';
@@ -1568,7 +2002,7 @@ import '../styles/global.css';
           }
         }
 
-        for (let i = 0; i <= 6; i++) {
+        for (let i = 0; i <= 7; i++) {
           const sec = document.getElementById(`step-${i}`);
           if (sec) {
             sec.classList.toggle('hidden', i !== step);
@@ -1577,7 +2011,7 @@ import '../styles/global.css';
 
         const headerLabel = document.getElementById('header-step-label');
         const headerBar = document.getElementById('header-progress-bar');
-        if (headerLabel) headerLabel.textContent = `Stap ${step}/6`;
+        if (headerLabel) headerLabel.textContent = `Stap ${step}/7`;
         if (headerBar) headerBar.style.width = `${STEP_PROGRESS_PCT[step]}%`;
 
         window.scrollTo({ top: 0, behavior: 'instant' as ScrollBehavior });
@@ -1588,6 +2022,9 @@ import '../styles/global.css';
         if (step === 4) mountStep4();
         if (step === 5) mountStep5();
         if (step === 6) mountStep6();
+        if (step === 7) mountStep7();
+
+        broadcastHostSync();
       }
 
       // =========================================================
@@ -1620,7 +2057,7 @@ import '../styles/global.css';
       }
 
       // =========================================================
-      // STAP 1: STRAKKE EMOTIE-WEERGAVE (GEEN 4 BALKEN, CLS = 0)
+      // STAP 1: STRAKKE EMOTIE-WEERGAVE
       // =========================================================
       let fallbackStep1Shown = false;
 
@@ -1660,7 +2097,6 @@ import '../styles/global.css';
               setSlotVisible(fallbackBtn, fallbackStep1Shown, true);
             }
 
-            // Enkelvoudig dominant emotie-label in vaste klinische statusbalk
             if (domEmotionEl) {
               domEmotionEl.textContent = ui.dominantEmotionLabel;
               if (ui.dominantEmotionTone === 'sad') {
@@ -1804,7 +2240,6 @@ import '../styles/global.css';
         document.getElementById('q2-card-2')?.classList.add('hidden');
         document.getElementById('q2-card-3')?.classList.add('hidden');
 
-        // Reset Vraag 2.1
         const s1 = document.getElementById('q2-1-slider') as HTMLInputElement | null;
         const r1 = document.getElementById('q2-1-readout');
         const f1 = document.getElementById('q2-1-feedback');
@@ -1820,7 +2255,6 @@ import '../styles/global.css';
         if (nextBtn1) nextBtn1.disabled = false;
         setSlotVisible(f1, false);
 
-        // Reset Vraag 2.2
         const s2 = document.getElementById('q2-2-slider') as HTMLInputElement | null;
         const l2 = document.getElementById('q2-2-question-label');
         const r2 = document.getElementById('q2-2-readout');
@@ -1837,7 +2271,6 @@ import '../styles/global.css';
         setSlotVisible(f2, false);
         if (saveBtn2) saveBtn2.disabled = false;
 
-        // Reset Vraag 2.3
         const spicesBtn = document.getElementById('q2-3-spices-btn') as HTMLButtonElement | null;
         const spicesErr = document.getElementById('q2-3-error');
         if (spicesBtn) {
@@ -1873,27 +2306,23 @@ import '../styles/global.css';
 
           const startVal = parseFloat(s1.value);
           if (startVal > 5.5) {
-            // 1. Blokkeer direct knop & slider-input
             q21Drifting = true;
             s1.disabled = true;
             if (nextBtn1) nextBtn1.disabled = true;
             setSlotVisible(f1, false);
 
-            // 2. Wacht 750ms zonder iets te veranderen
             driftDelayTimer = window.setTimeout(() => {
               driftDelayTimer = null;
               const targetVal = 3.5;
-              const duration = 1800; // 1.800ms subtiele smooth drift
+              const duration = 1800;
               const t0 = performance.now();
               s1.step = '0.01';
 
               const animateDrift = (now: number) => {
                 const p = Math.min(1, (now - t0) / duration);
-                // Smooth cubic ease-in-out
                 const ease = p < 0.5 ? 4 * p * p * p : 1 - Math.pow(-2 * p + 2, 3) / 2;
                 const cur = startVal + (targetVal - startVal) * ease;
                 s1.value = cur.toFixed(2);
-                // Cijfer telt vloeiend mee af in 0,5 stappen (9,0 -> 8,5 -> ... -> 3,5)
                 const steppedDisplay = Math.round(cur * 2) / 2;
                 updateReadout1(steppedDisplay);
 
@@ -1906,7 +2335,6 @@ import '../styles/global.css';
                   updateReadout1(3.5);
                   updateState({ inLawsScore: 3.5, inLawsCorrected: true });
 
-                  // 4. Kurkdroge klinische melding zodra op 3,5 geland
                   if (f1) {
                     f1.className =
                       'h-[64px] rounded-[4px] px-3 py-2 flex items-center text-[12.5px] leading-snug border-l-4 border-l-[#00666F] border border-[#D9E2EC] bg-[#F0F9FA] text-[#102A43] opacity-100 transition-opacity';
@@ -1914,7 +2342,6 @@ import '../styles/global.css';
                       'Waarde automatisch gecorrigeerd naar statistisch realistisch gemiddelde tijdens familiebezoek.';
                   }
 
-                  // 5. Wacht nog 350ms en schakel knop en slider daarna pas weer in
                   driftUnlockTimer = window.setTimeout(() => {
                     driftUnlockTimer = null;
                     q21Drifting = false;
@@ -1927,7 +2354,6 @@ import '../styles/global.css';
               sliderDriftRaf = requestAnimationFrame(animateDrift);
             }, 750);
           } else {
-            // Uit zichzelf <= 5.5 gekozen
             updateState({ inLawsScore: startVal, inLawsCorrected: false });
             playClinicalTick();
             if (f1) {
@@ -1949,7 +2375,6 @@ import '../styles/global.css';
           document.getElementById('q2-card-2')?.classList.remove('hidden');
         });
 
-        // --- Vraag 2.2: Subtiele, Deadpan Switch (geen kleurflits, geen badge, geen biep) ---
         const s2 = document.getElementById('q2-2-slider') as HTMLInputElement | null;
         const l2 = document.getElementById('q2-2-question-label');
         const r2 = document.getElementById('q2-2-readout');
@@ -2018,7 +2443,6 @@ import '../styles/global.css';
           }, 1500);
         });
 
-        // --- Vraag 2.3: Kruidenpotjes ---
         document.getElementById('q2-3-continue-btn')?.addEventListener('click', () => {
           playClinicalTick();
           goToStep(3);
@@ -2182,7 +2606,6 @@ import '../styles/global.css';
             }
             if (gsrEl) gsrEl.textContent = u.gsrText;
 
-            // Altijd zichtbare voortgangsbalk onder de ECG-monitor
             const pctRound = Math.round(u.progressPct);
             if (progressLabel) {
               progressLabel.textContent =
@@ -2201,7 +2624,6 @@ import '../styles/global.css';
                 u.statusTone === 'alarm' ? '#B91C1C' : '#00666F';
             }
 
-            // Sensor-effecten & Scrim-status
             ultrasonicFx?.classList.toggle('hidden', !u.isPressing);
             thumbHalo?.classList.toggle('hidden', !u.isPressing);
 
@@ -2251,7 +2673,12 @@ import '../styles/global.css';
           },
           onBeat: (isAlarm) => {
             if (!thumbHalo) return;
-            thumbHalo.classList.remove('hidden', 'fp-thumb-pulse', 'fp-thumb-halo-base', 'fp-thumb-halo-alarm');
+            thumbHalo.classList.remove(
+              'hidden',
+              'fp-thumb-pulse',
+              'fp-thumb-halo-base',
+              'fp-thumb-halo-alarm'
+            );
             thumbHalo.classList.add(isAlarm ? 'fp-thumb-halo-alarm' : 'fp-thumb-halo-base');
             void thumbHalo.offsetWidth;
             thumbHalo.classList.add('fp-thumb-pulse');
@@ -2276,7 +2703,6 @@ import '../styles/global.css';
         const thumbBtn = document.getElementById('thumb-scanner-btn');
 
         thumbBtn?.addEventListener('pointerdown', (ev) => {
-          // 1. ALLEREERSTE REGEL SYNCHROON: vuurt het volledige hardware lub-dub patroon in Chrome
           ecgMonitor?.triggerHardwareVibrationSync();
 
           ev.preventDefault();
@@ -2307,7 +2733,7 @@ import '../styles/global.css';
       }
 
       // =========================================================
-      // STAP 4: SPRAAKVERIFICATIE (CLS = 0)
+      // STAP 4: SPRAAKVERIFICATIE
       // =========================================================
       function mountStep4(): void {
         faceScanner?.stop();
@@ -2396,18 +2822,292 @@ import '../styles/global.css';
       }
 
       // =========================================================
-      // STAP 5: HETEROANAMNESE DOOR MEVR. A. (ANOUK) RAAIJMAKERS
+      // STAP 5: MULTIDISCIPLINAIR OVERLEG (MDO)
       // =========================================================
-      let step5Timer: number | null = null;
+      let qrGenerated = false;
+
+      async function ensureMdoQrGenerated(): Promise<void> {
+        if (qrGenerated) return;
+        const container = document.getElementById('mdo-qr-container');
+        const shortUrlEl = document.getElementById('mdo-short-url');
+        if (!container) return;
+
+        const targetUrl = `${window.location.origin}/mdo`;
+        if (shortUrlEl) {
+          shortUrlEl.textContent = targetUrl.replace(/^https?:\/\//, '');
+        }
+
+        try {
+          const svgMarkup = await QRCode.toString(targetUrl, {
+            type: 'svg',
+            margin: 1,
+            color: {
+              dark: '#102A43',
+              light: '#FFFFFF',
+            },
+          });
+          container.innerHTML = svgMarkup;
+          qrGenerated = true;
+        } catch (err) {
+          console.warn('[MijnGGZ QR] Kon SVG niet genereren:', err);
+        }
+      }
 
       function mountStep5(): void {
-        if (step5Timer !== null) {
-          clearTimeout(step5Timer);
-          step5Timer = null;
+        const s = getState();
+        if (s.mdoPhase === 'idle' || s.mdoPhase === 'completed') {
+          updateState({ mdoPhase: 'lobby' });
         }
-        document.getElementById('step5-handoff')?.classList.remove('hidden');
-        document.getElementById('step5-vote')?.classList.add('hidden');
-        document.getElementById('step5-compiling')?.classList.add('hidden');
+        ensureMdoQrGenerated();
+        renderStep5MdoUi();
+      }
+
+      function renderStep5MdoUi(justSignedMemberId?: string): void {
+        const s = getState();
+        const phase = s.mdoPhase === 'idle' ? 'lobby' : s.mdoPhase;
+
+        const lobbyView = document.getElementById('mdo-view-lobby');
+        const roundView = document.getElementById('mdo-view-round');
+        const signingView = document.getElementById('mdo-view-signing');
+
+        const isLobby = phase === 'lobby';
+        const isRound =
+          phase === 'round1_voting' ||
+          phase === 'round1_results' ||
+          phase === 'round2_voting' ||
+          phase === 'round2_results';
+        const isSigning = phase === 'signing' || phase === 'completed';
+
+        lobbyView?.classList.toggle('hidden', !isLobby);
+        roundView?.classList.toggle('hidden', !isRound);
+        signingView?.classList.toggle('hidden', !isSigning);
+
+        if (isLobby) {
+          renderMdoLobby(s.mdoParticipants);
+        } else if (isRound) {
+          const roundNum: 1 | 2 = phase.startsWith('round1') ? 1 : 2;
+          const showResults = phase.endsWith('_results');
+          renderMdoRound(roundNum, showResults);
+        } else if (isSigning) {
+          renderMdoSigningGrid(justSignedMemberId);
+        }
+      }
+
+      function renderMdoLobby(participants: ThomasIntakeState['mdoParticipants']): void {
+        const slotsEl = document.getElementById('mdo-lobby-slots');
+        const countEl = document.getElementById('mdo-lobby-count');
+        if (!slotsEl) return;
+
+        let connectedCore = 0;
+        const rowsHtml = CORE_MDO_MEMBERS.map((member) => {
+          const joined = Boolean(participants[member.memberId]);
+          if (joined) connectedCore += 1;
+
+          if (joined) {
+            return `<div class="ggz-surface border-l-4 border-l-[#1F7A4C] bg-[#F2FBF6] px-3 py-2 flex items-center justify-between gap-2">
+              <div class="min-w-0">
+                <div class="text-[13px] font-bold text-[#102A43] truncate">${escapeHtml(member.fullName)}</div>
+                <div class="text-[11px] text-slate-600 truncate">${escapeHtml(member.title)}</div>
+              </div>
+              <span class="shrink-0 px-2 py-0.5 rounded-[3px] bg-[#1F7A4C] text-white font-mono text-[10px] font-bold">VERBONDEN</span>
+            </div>`;
+          }
+
+          return `<div class="ggz-surface px-3 py-2 flex items-center justify-between gap-2 opacity-75">
+            <div class="min-w-0">
+              <div class="text-[13px] font-semibold text-slate-600 truncate">${escapeHtml(member.fullName)}</div>
+              <div class="text-[11px] text-slate-400 truncate">Wacht op aanmelding...</div>
+            </div>
+            <span class="shrink-0 px-2 py-0.5 rounded-[3px] bg-slate-100 text-slate-500 border border-slate-200 font-mono text-[10px]">AFWACHTEN</span>
+          </div>`;
+        }).join('');
+
+        slotsEl.innerHTML = rowsHtml;
+
+        const extraGuests = Object.values(participants).filter((p) => !p.isCore).length;
+        if (countEl) {
+          countEl.textContent =
+            extraGuests > 0
+              ? `${connectedCore} / 4 (+${extraGuests} gast)`
+              : `${connectedCore} / 4 verbonden`;
+        }
+      }
+
+      type ThomasIntakeState = ReturnType<typeof getState>;
+
+      function renderMdoRound(roundNum: 1 | 2, showResults: boolean): void {
+        const s = getState();
+        const def = MDO_ROUNDS[roundNum];
+        const votesMap = roundNum === 1 ? s.mdoRound1Votes : s.mdoRound2Votes;
+
+        const codeEl = document.getElementById('mdo-round-code');
+        const badgeEl = document.getElementById('mdo-round-mode-badge');
+        const titleEl = document.getElementById('mdo-round-title');
+        const stmtEl = document.getElementById('mdo-round-statement');
+        const votingPanel = document.getElementById('mdo-round-voting-panel');
+        const resultsPanel = document.getElementById('mdo-round-results-panel');
+
+        if (codeEl) codeEl.textContent = def.code;
+        if (badgeEl) {
+          badgeEl.textContent = showResults ? 'UITSLAG VASTGESTELD' : 'STEMMING ACTIEF';
+          badgeEl.className = showResults
+            ? 'font-mono text-[10px] font-bold text-[#1F7A4C]'
+            : 'font-mono text-[10px] font-semibold text-[#00666F]';
+        }
+        if (titleEl) titleEl.textContent = def.title;
+        if (stmtEl) stmtEl.textContent = def.statement;
+
+        votingPanel?.classList.toggle('hidden', showResults);
+        resultsPanel?.classList.toggle('hidden', !showResults);
+
+        if (!showResults) {
+          const counterEl = document.getElementById('mdo-vote-chips');
+          const countHeaderEl = document.getElementById('mdo-vote-counter');
+          const previewEl = document.getElementById('mdo-options-preview');
+
+          const totalVotesCast = Object.keys(votesMap).length;
+          if (countHeaderEl) {
+            countHeaderEl.textContent = `${totalVotesCast} / 4 behandelaren hebben gestemd`;
+          }
+
+          if (counterEl) {
+            counterEl.innerHTML = CORE_MDO_MEMBERS.map((m) => {
+              const voted = Boolean(votesMap[m.memberId]);
+              return voted
+                ? `<div class="px-1.5 py-1.5 rounded-[3px] bg-[#F2FBF6] border border-[#1F7A4C] text-[#1F7A4C] font-bold text-center truncate">✓ ${escapeHtml(m.shortName)}</div>`
+                : `<div class="px-1.5 py-1.5 rounded-[3px] bg-slate-100 border border-slate-200 text-slate-500 text-center truncate">${escapeHtml(m.shortName)}</div>`;
+            }).join('');
+          }
+
+          if (previewEl) {
+            previewEl.innerHTML = def.options
+              .map(
+                (opt) =>
+                  `<div class="flex items-start gap-2 text-[12px] text-slate-700 leading-snug">
+                    <span class="font-mono font-bold text-[#00666F] shrink-0">${opt.id}.</span>
+                    <span>${escapeHtml(opt.label)}</span>
+                  </div>`
+              )
+              .join('');
+          }
+        } else {
+          const tally = computeRoundTally(votesMap, roundNum);
+          const totalEl = document.getElementById('mdo-results-total');
+          const barsEl = document.getElementById('mdo-results-bars');
+
+          if (totalEl) {
+            totalEl.textContent = `${tally.totalVotes} ${tally.totalVotes === 1 ? 'stem' : 'stemmen'}`;
+          }
+
+          if (barsEl) {
+            barsEl.innerHTML = tally.items
+              .map((item) => {
+                const cardCls = item.isWinner
+                  ? 'rounded-[3px] border border-[#00666F] bg-[#F0F9FA] p-2 space-y-1'
+                  : 'rounded-[3px] border border-[#D9E2EC] bg-[#F8FAFB] p-2 space-y-1';
+                const fillCls = item.isWinner ? 'bg-[#00666F]' : 'bg-slate-400';
+                return `<div class="${cardCls}">
+                  <div class="flex items-start justify-between gap-2 text-[12px]">
+                    <span class="font-medium text-[#102A43] leading-snug">
+                      <strong class="font-mono text-[#00666F]">${item.id}.</strong> ${escapeHtml(item.label)}
+                    </span>
+                    <span class="font-mono font-bold text-[#102A43] shrink-0">${item.pct}% (${item.count})</span>
+                  </div>
+                  <div class="w-full h-[6px] bg-slate-200 rounded-[2px] overflow-hidden">
+                    <div class="h-full ${fillCls} transition-all duration-700 ease-out" style="width: ${item.pct}%;"></div>
+                  </div>
+                </div>`;
+              })
+              .join('');
+          }
+        }
+      }
+
+      function renderMdoSigningGrid(justSignedMemberId?: string): void {
+        const s = getState();
+        const gridEl = document.getElementById('mdo-signing-grid');
+        const footer = document.getElementById('mdo-signing-footer');
+        const statusTxt = document.getElementById('mdo-signing-status-text');
+        const countEl = document.getElementById('mdo-signing-count');
+        if (!gridEl) return;
+
+        let signedCore = 0;
+
+        gridEl.innerHTML = CORE_MDO_MEMBERS.map((member) => {
+          const isSigned = Boolean(s.mdoSignatures[member.memberId]);
+          if (isSigned) signedCore += 1;
+
+          const mutedFallback = buildDoctorFallbackDataUrl(member.initials, true);
+          const activeFallback = buildDoctorFallbackDataUrl(member.initials, false);
+          const popClass = justSignedMemberId === member.memberId ? 'doctor-photo-pop' : '';
+
+          if (isSigned) {
+            return `<div class="ggz-surface border-2 border-[#1F7A4C] bg-[#F2FBF6] p-2 flex flex-col justify-between">
+              <div class="relative w-full h-[108px] rounded-[3px] overflow-hidden bg-slate-100 border border-[#1F7A4C]/40">
+                <img
+                  src="${escapeHtml(member.avatarUrl)}"
+                  alt="${escapeHtml(member.fullName)}"
+                  onerror="this.onerror=null;this.src='${activeFallback}';"
+                  class="w-full h-full object-cover object-top ${popClass}"
+                />
+                <div class="rx-stamp absolute bottom-1.5 right-1 bg-white/95 border border-[#1F7A4C] text-[#1F7A4C] font-mono text-[8.5px] font-bold px-1.5 py-0.5 shadow-2xs">
+                  AKKOORD • BIG
+                </div>
+              </div>
+              <div class="pt-1.5">
+                <div class="text-[12px] font-bold text-[#102A43] truncate">${escapeHtml(member.shortName)}</div>
+                <div class="text-[10px] text-slate-600 truncate">${escapeHtml(member.shortTitle)}</div>
+                <div class="font-mono text-[9.5px] text-[#1F7A4C] font-semibold mt-0.5">${escapeHtml(member.bigCode)}</div>
+              </div>
+            </div>`;
+          }
+
+          return `<div class="ggz-surface p-2 flex flex-col justify-between">
+            <div class="relative w-full h-[108px] rounded-[3px] overflow-hidden bg-slate-100 border border-[#D9E2EC]">
+              <img
+                src="${mutedFallback}"
+                alt="Wacht op ${escapeHtml(member.shortName)}"
+                class="w-full h-full object-cover opacity-75"
+              />
+              <div class="absolute bottom-1.5 left-1 right-1 bg-amber-50/95 border border-[#B45309]/50 text-[#92400E] font-mono text-[8.5px] font-bold text-center py-0.5 animate-pulse">
+                WACHT OP HANDTEKENING
+              </div>
+            </div>
+            <div class="pt-1.5">
+              <div class="text-[12px] font-bold text-[#102A43] truncate">${escapeHtml(member.shortName)}</div>
+              <div class="text-[10px] text-slate-500 truncate">${escapeHtml(member.shortTitle)}</div>
+              <div class="font-mono text-[9.5px] text-slate-400 mt-0.5">${escapeHtml(member.bigCode)}</div>
+            </div>
+          </div>`;
+        }).join('');
+
+        if (s.mdoPhase !== 'completed') {
+          if (footer) {
+            footer.className =
+              'ggz-surface h-[34px] px-3 flex items-center justify-between font-mono text-[11.5px] text-slate-600';
+          }
+          if (statusTxt) {
+            statusTxt.textContent = 'BIG-ondertekening in uitvoering...';
+          }
+        }
+        if (countEl) {
+          countEl.textContent = `${signedCore} / 4 getekend`;
+        }
+      }
+
+      // =========================================================
+      // STAP 6: FINALE HETEROANAMNESE DOOR ANOUK RAAIJMAKERS
+      // =========================================================
+      let step6Timer: number | null = null;
+
+      function mountStep6(): void {
+        if (step6Timer !== null) {
+          clearTimeout(step6Timer);
+          step6Timer = null;
+        }
+        document.getElementById('step6-handoff')?.classList.remove('hidden');
+        document.getElementById('step6-vote')?.classList.add('hidden');
+        document.getElementById('step6-compiling')?.classList.add('hidden');
       }
 
       function handleAnoukChoice(choice: 'standard' | 'code_red'): void {
@@ -2419,20 +3119,20 @@ import '../styles/global.css';
           playClinicalTick();
         }
 
-        document.getElementById('step5-vote')?.classList.add('hidden');
-        document.getElementById('step5-compiling')?.classList.remove('hidden');
+        document.getElementById('step6-vote')?.classList.add('hidden');
+        document.getElementById('step6-compiling')?.classList.remove('hidden');
 
-        step5Timer = window.setTimeout(() => {
+        step6Timer = window.setTimeout(() => {
           playScanConfirm();
-          goToStep(6);
+          goToStep(7);
         }, 1500);
       }
 
-      function initStep5Handlers(): void {
-        document.getElementById('step5-anouk-ready-btn')?.addEventListener('click', () => {
+      function initStep6Handlers(): void {
+        document.getElementById('step6-anouk-ready-btn')?.addEventListener('click', () => {
           playClinicalTick();
-          document.getElementById('step5-handoff')?.classList.add('hidden');
-          document.getElementById('step5-vote')?.classList.remove('hidden');
+          document.getElementById('step6-handoff')?.classList.add('hidden');
+          document.getElementById('step6-vote')?.classList.remove('hidden');
         });
 
         document.getElementById('anouk-btn-standard')?.addEventListener('click', () => {
@@ -2445,9 +3145,9 @@ import '../styles/global.css';
       }
 
       // =========================================================
-      // STAP 6: APOTHEEKRECEPT (Rx)
+      // STAP 7: APOTHEEKRECEPT (Rx) INCLUSIEF MDO-SECTIES
       // =========================================================
-      function mountStep6(): void {
+      function mountStep7(): void {
         const s = getState();
         const img = document.getElementById('rx-mugshot-img') as HTMLImageElement | null;
         const fallback = document.getElementById('rx-mugshot-fallback');
@@ -2456,6 +3156,9 @@ import '../styles/global.css';
         const bpmEl = document.getElementById('rx-bpm-val');
         const hoursEl = document.getElementById('rx-hours-val');
         const anoukEl = document.getElementById('rx-anouk-val');
+        const mdoR1El = document.getElementById('rx-mdo-r1');
+        const mdoR2El = document.getElementById('rx-mdo-r2');
+        const doctorsGridEl = document.getElementById('rx-mdo-doctors-grid');
 
         if (img && fallback) {
           if (s.mugshotDataUrl) {
@@ -2485,6 +3188,35 @@ import '../styles/global.css';
             s.anoukUrgency === 'code_red'
               ? 'font-mono font-bold text-[#B91C1C]'
               : 'font-mono font-semibold text-[#00666F]';
+        }
+
+        // MDO-Bevindingen uit Ronde 1 & 2
+        const r1Tally = computeRoundTally(s.mdoRound1Votes, 1);
+        const r2Tally = computeRoundTally(s.mdoRound2Votes, 2);
+        if (mdoR1El) mdoR1El.textContent = r1Tally.winningLabel;
+        if (mdoR2El) mdoR2El.textContent = r2Tally.winningLabel;
+
+        // 4-koppig MDO-commissiegrid met mini-doktersfoto's & BIG-akkoord
+        if (doctorsGridEl) {
+          doctorsGridEl.innerHTML = CORE_MDO_MEMBERS.map((member) => {
+            const fallbackSvg = buildDoctorFallbackDataUrl(member.initials, false);
+            return `<div class="rounded-[4px] border border-[#D9E2EC] bg-[#F8FAFB] p-2 flex items-center gap-2.5">
+              <img
+                src="${escapeHtml(member.avatarUrl)}"
+                alt="${escapeHtml(member.fullName)}"
+                onerror="this.onerror=null;this.src='${fallbackSvg}';"
+                class="w-11 h-11 rounded-[3px] object-cover object-top border border-[#00666F]/30 shrink-0 bg-white"
+              />
+              <div class="min-w-0 flex-1">
+                <div class="text-[11.5px] font-bold text-[#102A43] truncate">${escapeHtml(member.shortName)}</div>
+                <div class="text-[9.5px] text-slate-500 truncate">${escapeHtml(member.shortTitle)}</div>
+                <div class="flex items-center justify-between gap-1 mt-0.5 font-mono text-[9px]">
+                  <span class="text-slate-500 truncate">${escapeHtml(member.bigCode)}</span>
+                  <span class="text-[#1F7A4C] font-bold shrink-0">✓ AKKOORD</span>
+                </div>
+              </div>
+            </div>`;
+          }).join('');
         }
       }
 
@@ -2533,6 +3265,7 @@ import '../styles/global.css';
           if (checkbox) checkbox.checked = false;
           if (startBtn) startBtn.disabled = true;
           resetState();
+          broadcastHostSync();
         });
       }
 
@@ -2542,12 +3275,13 @@ import '../styles/global.css';
         }
       });
 
+      initRealtimeHost();
       initStep0();
       initStep1Handlers();
       initStep2Handlers();
       initStep3Handlers();
       initStep4Handlers();
-      initStep5Handlers();
+      initStep6Handlers();
       initSecretDebugBar();
       renderActiveStep(0);
     </script>
