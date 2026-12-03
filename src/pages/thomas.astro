@@ -121,6 +121,9 @@ import '../styles/global.css';
       :-webkit-full-screen .samsung-fp-anchor {
         bottom: calc(15dvh - 36px);
       }
+      body.debug-bar-open .samsung-fp-anchor {
+        bottom: max(76px, calc(15dvh - 36px));
+      }
 
       /* Samsung One UI Biometric Scrim (dimming over Step 3B) */
       .samsung-biometric-scrim {
@@ -292,12 +295,12 @@ import '../styles/global.css';
       <!-- COMPACTE GGZ BOVENBALK (EXACT 48PX HOOG) -->
       <header class="shrink-0 w-full bg-white border-b border-[#D9E2EC] z-40">
         <div class="max-w-[440px] mx-auto h-[45px] px-3.5 flex items-center justify-between gap-2">
-          <!-- Links: Nederlands GGZ Beeldmerk (3x tikken = geheime noodbalk) -->
+          <!-- Links: Volledig merkblok (embleem + MijnGGZ tekst, min. 44px hoog) voor 3x pointerup debug-trigger -->
           <button
             id="ggz-emblem-trigger"
             type="button"
             aria-label="MijnGGZ Patiëntenportaal"
-            class="ggz-btn flex items-center gap-2.5 text-left focus:outline-none cursor-default py-1"
+            class="ggz-btn min-h-[44px] h-[45px] pr-3 flex items-center gap-2.5 text-left focus:outline-none select-none"
           >
             <svg
               width="26"
@@ -306,7 +309,7 @@ import '../styles/global.css';
               fill="none"
               xmlns="http://www.w3.org/2000/svg"
               aria-hidden="true"
-              class="shrink-0"
+              class="shrink-0 pointer-events-none"
             >
               <rect x="1" y="1" width="26" height="26" rx="5" fill="#00666F" />
               <path
@@ -322,7 +325,7 @@ import '../styles/global.css';
                 stroke-linecap="round"
               />
             </svg>
-            <div class="leading-none">
+            <div class="leading-none pointer-events-none">
               <span class="text-[15px] font-bold tracking-tight text-[#102A43]">MijnGGZ</span>
               <span class="text-[11.5px] text-slate-500 font-normal ml-1">Patiëntenportaal</span>
             </div>
@@ -1515,55 +1518,80 @@ import '../styles/global.css';
           </div>
         </section>
       </main>
+    </div>
 
-      <!-- GEHEIME BEHANDELAAR-NOODBALK (3x tikken op GGZ-embleem) -->
-      <div
-        id="secret-debug-bar"
-        class="hidden fixed bottom-0 left-0 right-0 z-50 bg-slate-900/95 border-t border-slate-700 px-3 py-2 text-white"
-        style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));"
-      >
-        <div class="max-w-[440px] mx-auto space-y-1.5 font-mono text-[11px]">
-          <div class="flex items-center justify-between gap-1.5">
+    <!-- GEHEIME BEHANDELAAR-NOODBALK (Direct kind van body, z-[999], ?debug=1 of 3x tap binnen 1500ms) -->
+    <div
+      id="secret-debug-bar"
+      class="hidden fixed bottom-0 left-0 right-0 z-[999] bg-slate-950/95 border-t border-slate-700 px-3 py-2 text-white shadow-2xl"
+      style="padding-bottom: max(0.5rem, env(safe-area-inset-bottom));"
+    >
+      <div class="max-w-[440px] mx-auto space-y-1.5 font-mono text-[11px]">
+        <div class="flex items-center justify-between gap-1">
+          <button
+            id="dbg-prev-btn"
+            type="button"
+            class="ggz-btn px-2 py-1.5 rounded-[3px] bg-slate-800 border border-slate-600"
+          >
+            ← Vorige
+          </button>
+          <button
+            id="dbg-next-btn"
+            type="button"
+            class="ggz-btn px-2 py-1.5 rounded-[3px] bg-[#00666F] border border-teal-500 font-bold"
+          >
+            Stap →
+          </button>
+          <button
+            id="dbg-fs-btn"
+            type="button"
+            class="ggz-btn px-2 py-1.5 rounded-[3px] bg-slate-800 border border-slate-600"
+          >
+            Fullscreen
+          </button>
+          <button
+            id="dbg-reset-btn"
+            type="button"
+            class="ggz-btn px-2 py-1.5 rounded-[3px] bg-red-950 border border-red-700 text-red-200"
+          >
+            Reset
+          </button>
+          <button
+            id="dbg-close-btn"
+            type="button"
+            aria-label="Sluit debugbalk"
+            class="ggz-btn px-2 py-1.5 rounded-[3px] bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-300 font-bold"
+          >
+            [ × ]
+          </button>
+        </div>
+
+        <div class="flex items-center justify-between gap-1.5 pt-1 border-t border-slate-800 text-[10px]">
+          <span id="dbg-vib-readout" class="text-teal-300 font-semibold truncate min-w-0">
+            VIB: 0 | last: -
+          </span>
+          <div class="flex items-center gap-1 shrink-0">
             <button
-              id="dbg-prev-btn"
+              id="dbg-vib-1x"
               type="button"
-              class="ggz-btn px-2 py-1.5 rounded-[3px] bg-slate-800 border border-slate-600"
+              class="ggz-btn px-1.5 py-1 rounded-[3px] bg-slate-800 hover:bg-slate-700 border border-teal-600/70 text-teal-200 font-semibold"
             >
-              ← Vorige
+              [ 1x ]
             </button>
             <button
-              id="dbg-next-btn"
+              id="dbg-vib-arr"
               type="button"
-              class="ggz-btn px-2.5 py-1.5 rounded-[3px] bg-[#00666F] border border-teal-500 font-bold"
+              class="ggz-btn px-1.5 py-1 rounded-[3px] bg-slate-800 hover:bg-slate-700 border border-slate-600 text-slate-200 font-semibold"
             >
-              Stap forceren →
+              [ Array ]
             </button>
             <button
-              id="dbg-fs-btn"
+              id="dbg-vib-3x"
               type="button"
-              class="ggz-btn px-2 py-1.5 rounded-[3px] bg-slate-800 border border-slate-600"
+              class="ggz-btn px-1.5 py-1 rounded-[3px] bg-slate-800 hover:bg-slate-700 border border-teal-600/70 text-teal-200 font-semibold"
             >
-              Fullscreen
+              [ 3x Timer ]
             </button>
-            <button
-              id="dbg-reset-btn"
-              type="button"
-              class="ggz-btn px-2 py-1.5 rounded-[3px] bg-red-950 border border-red-700 text-red-200"
-            >
-              Reset
-            </button>
-          </div>
-          <div class="flex items-center justify-between gap-2 pt-1 border-t border-slate-800 text-[10.5px]">
-            <button
-              id="dbg-vibe-btn"
-              type="button"
-              class="ggz-btn px-2 py-1 rounded-[3px] bg-slate-800 hover:bg-slate-700 border border-teal-600/70 text-teal-300 font-semibold shrink-0"
-            >
-              [ Test tril ]
-            </button>
-            <span id="dbg-vibe-status" class="text-slate-400 truncate">
-              Haptiek-diagnostiek gereed (3× lub-dub)
-            </span>
           </div>
         </div>
       </div>
@@ -1661,8 +1689,8 @@ import '../styles/global.css';
             'max-w-[440px] mx-auto rounded-[4px] bg-[#7F1D1D] text-white border-l-4 border-l-[#FCA5A5] border border-red-800 shadow-lg px-3.5 py-2.5 space-y-1';
           badge.innerHTML =
             '<span class="w-1.5 h-1.5 rounded-full bg-red-300 animate-ping"></span><span class="text-red-200">MELDING BEHANDELCENTRALE • URGENT</span>';
-          if (!(getState().currentStep === 3 && ecgMonitor?.isScanning())) {
-            vibrateDevice([70, 45, 95]);
+          if (getState().currentStep !== 3) {
+            vibrateDevice(110);
           }
         } else if (payload.severity === 'warning') {
           card.className =
@@ -1988,6 +2016,7 @@ import '../styles/global.css';
 
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'hidden') {
+          ecgMonitor?.handlePressEnd();
           stopVibration();
         } else if (document.visibilityState === 'visible' && getState().currentStep > 0) {
           requestWakeLockSafe();
@@ -2042,6 +2071,17 @@ import '../styles/global.css';
 
       let activeThumbPointerId: number | null = null;
       let debugVibeTimers: number[] = [];
+      let debugVibTotalCount = 0;
+
+      function updateDebugVibReadout(lastDetail: string, ok: boolean): void {
+        debugVibTotalCount += 1;
+        const readout = document.getElementById('dbg-vib-readout');
+        if (!readout) return;
+        readout.textContent = `VIB: ${debugVibTotalCount} | ${lastDetail} ok:${ok}`;
+        readout.className = ok
+          ? 'text-emerald-300 font-semibold truncate min-w-0'
+          : 'text-red-300 font-semibold truncate min-w-0';
+      }
 
       function clearDebugVibeTimers(): void {
         for (const t of debugVibeTimers) {
@@ -2777,6 +2817,9 @@ import '../styles/global.css';
             void thumbHalo.offsetWidth;
             thumbHalo.classList.add('fp-thumb-pulse');
           },
+          onVibrateLog: (ms, ok) => {
+            updateDebugVibReadout(`${ms}ms`, ok);
+          },
           onComplete: () => {
             scrim?.classList.add('hidden');
             scannerWrap?.classList.add('hidden');
@@ -3384,25 +3427,46 @@ import '../styles/global.css';
       }
 
       // =========================================================
-      // GEHEIME BEHANDELAAR-OVERRIDE (3x tikken binnen 1,2s)
+      // GEHEIME BEHANDELAAR-OVERRIDE (?debug=1 of 3x pointerup binnen 1500ms)
       // =========================================================
       function initSecretDebugBar(): void {
         const trigger = document.getElementById('ggz-emblem-trigger');
         const bar = document.getElementById('secret-debug-bar');
         let tapTimestamps: number[] = [];
 
-        trigger?.addEventListener('click', () => {
+        const setDebugOpen = (open: boolean) => {
+          updateState({ devMode: open });
+          bar?.classList.toggle('hidden', !open);
+          document.body.classList.toggle('debug-bar-open', open);
+        };
+
+        // Direct openen indien ?debug=1 in de URL aanwezig is
+        try {
+          if (new URLSearchParams(window.location.search).get('debug') === '1') {
+            setDebugOpen(true);
+          }
+        } catch {
+          // Ignore URL parse errors
+        }
+
+        trigger?.addEventListener('pointerup', () => {
           const now = performance.now();
-          tapTimestamps = tapTimestamps.filter((t) => now - t <= 1200);
+          tapTimestamps = tapTimestamps.filter((t) => now - t <= 1500);
           tapTimestamps.push(now);
 
           if (tapTimestamps.length >= 3) {
             tapTimestamps = [];
             const nextDev = !getState().devMode;
-            updateState({ devMode: nextDev });
-            bar?.classList.toggle('hidden', !nextDev);
-            vibrateDevice(40);
+            setDebugOpen(nextDev);
+            if (nextDev && getState().currentStep !== 3) {
+              const ok = vibrateDevice(40);
+              updateDebugVibReadout('40ms', ok);
+            }
           }
+        });
+
+        document.getElementById('dbg-close-btn')?.addEventListener('click', () => {
+          setDebugOpen(false);
         });
 
         document.getElementById('dbg-prev-btn')?.addEventListener('click', () => {
@@ -3431,46 +3495,39 @@ import '../styles/global.css';
           broadcastHostSync();
         });
 
-        document.getElementById('dbg-vibe-btn')?.addEventListener('click', () => {
+        // 1. [ 1x ] -> navigator.vibrate(100)
+        document.getElementById('dbg-vib-1x')?.addEventListener('click', () => {
           clearDebugVibeTimers();
-          const statusSpan = document.getElementById('dbg-vibe-status');
+          const ok = vibrateDevice(100);
+          updateDebugVibReadout('100ms', ok);
+        });
 
-          const setDiagText = (label: string, ok: boolean) => {
-            if (!statusSpan) return;
-            statusSpan.textContent = `${label} • ok: ${ok}`;
-            statusSpan.className = ok
-              ? 'text-emerald-300 font-semibold truncate'
-              : 'text-red-300 font-semibold truncate';
-          };
+        // 2. [ Array ] -> navigator.vibrate([90, 80, 60, 450, 90, 80, 60])
+        document.getElementById('dbg-vib-arr')?.addEventListener('click', () => {
+          clearDebugVibeTimers();
+          const ok = vibrateDevice([90, 80, 60, 450, 90, 80, 60]);
+          updateDebugVibReadout('arr', ok);
+        });
 
-          // Beat 1 op 0ms (synchroon)
-          const ok1 = vibrateDevice([70, 75, 45]);
-          let ok2 = false;
-          setDiagText('Beat 1/3 (0ms)', ok1);
+        // 3. [ 3x Timer ] -> 3 losse single-integer pulsen via setTimeout (0ms: 90, 700ms: 90, 1400ms: 90)
+        document.getElementById('dbg-vib-3x')?.addEventListener('click', () => {
+          clearDebugVibeTimers();
 
-          // Beat 2 op 800ms (test asynchrone timer-aanroep)
+          const ok1 = vibrateDevice(90);
+          updateDebugVibReadout('90ms(1/3)', ok1);
+
           debugVibeTimers.push(
             window.setTimeout(() => {
-              ok2 = vibrateDevice([85, 60, 55]);
-              setDiagText('Beat 2/3 (800ms)', ok2);
-            }, 800)
-          );
-
-          // Beat 3 op 1550ms
-          debugVibeTimers.push(
-            window.setTimeout(() => {
-              const ok3 = vibrateDevice([100, 45, 65]);
-              setDiagText(`Beat 3/3 (1550ms) [1:${ok1} 2:${ok2} 3:${ok3}]`, ok3);
-            }, 1550)
+              const ok2 = vibrateDevice(90);
+              updateDebugVibReadout('90ms(2/3)', ok2);
+            }, 700)
           );
 
           debugVibeTimers.push(
             window.setTimeout(() => {
-              if (statusSpan) {
-                statusSpan.textContent = `Laatste test -> ok: ${ok1}`;
-                statusSpan.className = ok1 ? 'text-teal-300 truncate' : 'text-amber-300 truncate';
-              }
-            }, 4200)
+              const ok3 = vibrateDevice(90);
+              updateDebugVibReadout('90ms(3/3)', ok3);
+            }, 1400)
           );
         });
       }

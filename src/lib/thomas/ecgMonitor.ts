@@ -25,6 +25,7 @@ export interface EcgTelemetryUpdate {
 export interface EcgMonitorCallbacks {
   onUpdate: (data: EcgTelemetryUpdate) => void;
   onBeat?: (isAlarm: boolean) => void;
+  onVibrateLog?: (ms: number, ok: boolean, count: number) => void;
   onComplete: () => void;
 }
 
@@ -34,25 +35,31 @@ export interface ScheduledBeat {
 }
 
 export const SCAN_HOLD_DURATION_MS = 14500;
-const START_LOCK_PULSE_MS = 35;
-const MIN_INTER_VIBRATION_GAP_MS = 30;
-const FINAL_ALARM_VIBRATION_PATTERN = [160, 70, 160, 70, 380];
+const START_LOCK_PULSE_MS = 40;
+const BEAT_WINDOW_MIN_MS = 1500;
+const BEAT_WINDOW_MAX_MS = 14300;
+const MIN_PULSE_GAP_MS = 20;
+
+interface SingleIntLubDubSpec {
+  lubMs: number;
+  dubOffsetMs: number;
+  dubMs: number;
+}
 
 /**
- * Samsung One UI gekalibreerde, krachtige per-beat Lub-Dub patronen
- * (uitsluitend strikt positieve gehele milliseconden):
- * - 70–95 BPM:  [70, 75, 45]  (190 ms)
- * - 96–125 BPM: [85, 60, 55]  (200 ms)
- * - 126–148 BPM:[100, 45, 65] (210 ms)
+ * Samsung One UI gekalibreerde single-integer Lub-Dub specificatie per hartslag:
+ * - 70–95 BPM:   lub op beatMs -> 75ms,  dub op beatMs + 160 -> 45ms
+ * - 96–125 BPM:  lub op beatMs -> 90ms,  dub op beatMs + 150 -> 55ms
+ * - 126–148 BPM: lub op beatMs -> 110ms, dub op beatMs + 145 -> 65ms
  */
-export function getLubDubPatternForBpm(bpm: number): [number, number, number] {
+function getSingleIntLubDubSpec(bpm: number): SingleIntLubDubSpec {
   if (bpm <= 95) {
-    return [70, 75, 45];
+    return { lubMs: 75, dubOffsetMs: 160, dubMs: 45 };
   }
   if (bpm <= 125) {
-    return [85, 60, 55];
+    return { lubMs: 90, dubOffsetMs: 150, dubMs: 55 };
   }
-  return [100, 45, 65];
+  return { lubMs: 110, dubOffsetMs: 145, dubMs: 65 };
 }
 
 /**
@@ -75,14 +82,14 @@ function targetBpmAtMs(tMs: number): number {
 }
 
 /**
- * Bouwt de gedeelde beatTimestampsMs-tijdlijn (1.5s – 14.5s) zodat visuele ECG R-pieken,
- * ICU-audiobiepjes en discrete per-beat Lub-Dub vibraties 1:1 synchroon lopen.
+ * Bouwt de gedeelde beatTimestampsMs-tijdlijn (1500 ms – 14300 ms) zodat visuele ECG R-pieken,
+ * ICU-audiobiepjes en geplande single-integer setTimeout-pulsen exact synchroon lopen.
  */
 export function buildPpgBeatSchedule(): ScheduledBeat[] {
   const beats: ScheduledBeat[] = [];
-  let cursorMs = 1580; // Eerste rustige hartslag na sensor-lock (0–1.5s)
+  let cursorMs = 1560; // Eerste rustige hartslag na sensor-lock (0–1.5s)
 
-  while (cursorMs <= SCAN_HOLD_DURATION_MS - 360) {
+  while (cursorMs <= BEAT_WINDOW_MAX_MS) {
     const bpm = Math.round(targetBpmAtMs(cursorMs));
     beats.push({ timeMs: Math.round(cursorMs), bpm });
     const intervalMs = 60000 / bpm;
@@ -123,8 +130,8 @@ export class ClinicalEcgMonitor {
   private pressStartPerfMs = 0;
   private pressElapsedMs = 0;
   private nextBeatIndex = 0;
-  private lastVibratedBeatIndex = -1;
-  private prevBeatEndMs = 0;
+  private vibrationTimers: number[] = [];
+  private vibrateFireCount = 0;
   private postCompleteBeatPhase = 0;
   private lastFrameTime = 0;
   private rafId: number | null = null;
@@ -141,7 +148,7 @@ export class ClinicalEcgMonitor {
     this.callbacks = callbacks;
     this.beatTimestampsMs = buildPpgBeatSchedule();
 
-    console.debug('[MijnGGZ PPG] Discrete per-beat lub-dub tijdlijn berekend:', {
+    console.debug('[MijnGGZ PPG] Single-integer setTimeout beat-tijdlijn berekend:', {
       beatsCount: this.beatTimestampsMs.length,
       firstBeatMs: this.beatTimestampsMs[0]?.timeMs ?? 0,
       lastBeatMs: this.beatTimestampsMs[this.beatTimestampsMs.length - 1]?.timeMs ?? 0,
@@ -152,6 +159,88 @@ export class ClinicalEcgMonitor {
     return this.active && this.pressing && !this.completed;
   }
 
+  private clearVibrationTimers(): void {
+    for (const timerId of this.vibrationTimers) {
+      window.clearTimeout(timerId);
+    }
+    this.vibrationTimers = [];
+  }
+
+  private fireSingleIntegerVibrate(durationMs: number): void {
+    const safeMs = Math.max(1, Math.round(durationMs));
+    const ok = vibrateDevice(safeMs);
+    this.vibrateFireCount += 1;
+    this.callbacks.onVibrateLog?.(safeMs, ok, this.vibrateFireCount);
+  }
+
+  private scheduleHeartbeatVibrationTimers(): void {
+    this.clearVibrationTimers();
+
+    // 1. Synchrone bevestigingspuls op 0 ms (binnen pointerdown user-gesture)
+    this.fireSingleIntegerVibrate(START_LOCK_PULSE_MS);
+    let lastScheduledEndMs = START_LOCK_PULSE_MS;
+
+    // 2. Plan alle hartslagen (1500 ms – 14300 ms) als losse single-integer setTimeout-pulsen
+    const beats = this.beatTimestampsMs;
+    for (let i = 0; i < beats.length; i++) {
+      const beat = beats[i]!;
+      const beatMs = beat.timeMs;
+      if (beatMs < BEAT_WINDOW_MIN_MS || beatMs > BEAT_WINDOW_MAX_MS) {
+        continue;
+      }
+
+      const nextBeatOrAlarmMs =
+        i + 1 < beats.length && beats[i + 1]!.timeMs <= BEAT_WINDOW_MAX_MS
+          ? beats[i + 1]!.timeMs
+          : SCAN_HOLD_DURATION_MS;
+
+      const { lubMs, dubOffsetMs, dubMs } = getSingleIntLubDubSpec(beat.bpm);
+
+      // Plan LUB alleen als er geen overlap is met vorige puls of eindalarm
+      if (
+        beatMs >= lastScheduledEndMs + MIN_PULSE_GAP_MS &&
+        beatMs + lubMs + MIN_PULSE_GAP_MS <= SCAN_HOLD_DURATION_MS
+      ) {
+        const lubTimer = window.setTimeout(() => {
+          if (!this.active || !this.pressing || this.completed) return;
+          this.fireSingleIntegerVibrate(lubMs);
+        }, beatMs);
+        this.vibrationTimers.push(lubTimer);
+        lastScheduledEndMs = beatMs + lubMs;
+
+        // Plan DUB alleen als de volgende hartslag (of het 14500ms eindalarm) niet te dichtbij zit
+        const dubStartMs = beatMs + dubOffsetMs;
+        const dubEndMs = dubStartMs + dubMs;
+        if (
+          dubStartMs >= lastScheduledEndMs + MIN_PULSE_GAP_MS &&
+          dubEndMs + MIN_PULSE_GAP_MS <= nextBeatOrAlarmMs
+        ) {
+          const dubTimer = window.setTimeout(() => {
+            if (!this.active || !this.pressing || this.completed) return;
+            this.fireSingleIntegerVibrate(dubMs);
+          }, dubStartMs);
+          this.vibrationTimers.push(dubTimer);
+          lastScheduledEndMs = dubEndMs;
+        }
+      }
+    }
+
+    // 3. Eindalarm op 14500 ms: 3 losse single-integer pulsen (14500: 180, 14760: 180, 15020: 400)
+    const alarmPulses: Array<{ delayMs: number; durationMs: number }> = [
+      { delayMs: 14500, durationMs: 180 },
+      { delayMs: 14760, durationMs: 180 },
+      { delayMs: 15020, durationMs: 400 },
+    ];
+
+    for (const alarm of alarmPulses) {
+      const alarmTimer = window.setTimeout(() => {
+        if (!this.active) return;
+        this.fireSingleIntegerVibrate(alarm.durationMs);
+      }, alarm.delayMs);
+      this.vibrationTimers.push(alarmTimer);
+    }
+  }
+
   public start(): void {
     this.stop();
     this.active = true;
@@ -159,8 +248,7 @@ export class ClinicalEcgMonitor {
     this.completed = false;
     this.pressElapsedMs = 0;
     this.nextBeatIndex = 0;
-    this.lastVibratedBeatIndex = -1;
-    this.prevBeatEndMs = 0;
+    this.vibrateFireCount = 0;
     this.currentBpm = 72;
     this.currentGsr = 2.4;
     this.postCompleteBeatPhase = 0;
@@ -190,8 +278,7 @@ export class ClinicalEcgMonitor {
   public stop(): void {
     this.active = false;
     this.pressing = false;
-    this.lastVibratedBeatIndex = -1;
-    this.prevBeatEndMs = 0;
+    this.clearVibrationTimers();
     stopVibration();
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
@@ -201,7 +288,7 @@ export class ClinicalEcgMonitor {
 
   /**
    * Wordt direct synchroon vanuit `pointerdown` op de vingerafdruksensor aangeroepen.
-   * Vuurt op 0 ms één korte sensor-lock puls (35 ms) af; ecgMonitor is enige eigenaar van navigator.vibrate().
+   * Vuurt op 0 ms synchroon navigator.vibrate(40) af en plant alle losse single-integer setTimeout-pulsen.
    */
   public handlePressStart(): void {
     if (!this.active || this.completed || this.pressing) return;
@@ -209,9 +296,7 @@ export class ClinicalEcgMonitor {
     this.pressStartPerfMs = performance.now();
     this.pressElapsedMs = 0;
     this.nextBeatIndex = 0;
-    this.lastVibratedBeatIndex = -1;
-    this.prevBeatEndMs = START_LOCK_PULSE_MS;
-    vibrateDevice(START_LOCK_PULSE_MS);
+    this.scheduleHeartbeatVibrationTimers();
   }
 
   public handlePressEnd(): void {
@@ -219,8 +304,7 @@ export class ClinicalEcgMonitor {
     this.pressing = false;
     this.pressElapsedMs = 0;
     this.nextBeatIndex = 0;
-    this.lastVibratedBeatIndex = -1;
-    this.prevBeatEndMs = 0;
+    this.clearVibrationTimers();
     stopVibration();
     playMedicalError();
 
@@ -342,28 +426,16 @@ export class ClinicalEcgMonitor {
         statusTone = 'alarm';
       }
 
-      // Vuur ICU-biep, visuele pulsgolf en discrete Samsung Lub-Dub vibratie exact 1x per R-piek
+      // Vuur uitsluitend ICU-biep en visuele pulsgolf in rAF (alle vibraties draaien via losse setTimeout single-integers)
       while (
         this.nextBeatIndex < this.beatTimestampsMs.length &&
         this.pressElapsedMs >= this.beatTimestampsMs[this.nextBeatIndex]!.timeMs
       ) {
-        const beatIndex = this.nextBeatIndex;
-        const beat = this.beatTimestampsMs[beatIndex]!;
+        const beat = this.beatTimestampsMs[this.nextBeatIndex]!;
         this.nextBeatIndex += 1;
 
         playEcgPulseBeep(beat.bpm);
         this.callbacks.onBeat?.(beat.timeMs >= 11500);
-
-        if (
-          beatIndex > this.lastVibratedBeatIndex &&
-          this.pressElapsedMs >= this.prevBeatEndMs + MIN_INTER_VIBRATION_GAP_MS
-        ) {
-          const lubDub = getLubDubPatternForBpm(beat.bpm);
-          const lubDubDurationMs = lubDub[0] + lubDub[1] + lubDub[2];
-          vibrateDevice(lubDub);
-          this.lastVibratedBeatIndex = beatIndex;
-          this.prevBeatEndMs = this.pressElapsedMs + lubDubDurationMs;
-        }
       }
 
       const syncPhase = this.computeSynchronizedPhase(this.pressElapsedMs);
@@ -392,7 +464,7 @@ export class ClinicalEcgMonitor {
         this.currentGsr = 3.94;
         updateState({ peakBpm: 148 });
 
-        vibrateDevice(FINAL_ALARM_VIBRATION_PATTERN);
+        // Eindalarm-vibraties (14500ms, 14760ms, 15020ms) draaien al via de setTimeout-scheduler
         playStressAlarm();
 
         this.callbacks.onUpdate({
