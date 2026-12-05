@@ -1,6 +1,4 @@
 import {
-  playEcgPulseBeep,
-  playHeartbeatLubDub,
   playMedicalError,
   playStressAlarm,
   stopVibration,
@@ -435,7 +433,7 @@ export class ClinicalEcgMonitor {
         statusTone = 'alarm';
       }
 
-      // Vuur op elke R-piek synchroon de mono Web Audio Lub-Dub bass + subtiele ICU-biep + visuele pulsgolf
+      // Vuur op elke R-piek uitsluitend de visuele pulsgolf (geen achtergrondgeluid zodat de fysieke hartslagtrilling op zichzelf staat)
       while (
         this.nextBeatIndex < this.beatTimestampsMs.length &&
         this.pressElapsedMs >= this.beatTimestampsMs[this.nextBeatIndex]!.timeMs
@@ -443,10 +441,6 @@ export class ClinicalEcgMonitor {
         const beat = this.beatTimestampsMs[this.nextBeatIndex]!;
         this.nextBeatIndex += 1;
 
-        const { p, lub, gap, dub } = computeXAxisLraLubDub(beat.timeMs);
-        const audioIntensity = 0.75 + 0.35 * p;
-        playHeartbeatLubDub(lub, gap, dub, audioIntensity);
-        playEcgPulseBeep(beat.bpm);
         this.callbacks.onBeat?.(beat.timeMs >= 11500);
       }
 
