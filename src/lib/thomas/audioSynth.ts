@@ -124,11 +124,116 @@ export function playMedicalError(): void {
   scheduleTone(246.94, 0.135, 0.2, 'triangle', 0.18);
 }
 
-/** Authentieke ICU ECG R-piek hartslag-biep; toonhoogte stijgt subtiel met BPM */
+/** Authentieke ICU ECG R-piek hartslag-biep; subtiel bovenop de warme lub-dub hartslag */
 export function playEcgPulseBeep(bpm: number): void {
   const normalized = Math.max(0, Math.min(1, (bpm - 70) / 80));
   const freq = 1020 + normalized * 320;
-  scheduleTone(freq, 0.0, 0.055, 'sine', 0.1 + normalized * 0.04);
+  scheduleTone(freq, 0.0, 0.05, 'sine', 0.05 + normalized * 0.025);
+}
+
+/**
+ * Fysiek klinkende mono hartslag-thump (S1 Lub + S2 Dub) voor zowel smartphone-speakers
+ * als TV/soundbar via Samsung Smart View:
+ * - Lub (S1): sine 155 Hz -> 85 Hz over lubMs + triangle 2e harmonische (279 Hz -> 153 Hz, gain ~0.22)
+ * - Dub (S2): na lubMs + gapMs, sine 190 Hz -> 105 Hz over dubMs + triangle 2e harmonische (~0.65x gain)
+ * - Strakke 8 ms attack en klikvrije +25 ms exponential release.
+ */
+export function playHeartbeatLubDub(
+  lubMs: number,
+  gapMs: number,
+  dubMs: number,
+  intensity = 0.85
+): void {
+  try {
+    const ctx = getOrCreateContext();
+    if (!ctx) return;
+
+    const clamped = Math.max(0.35, Math.min(1.15, intensity));
+    const masterMono = ctx.createGain();
+    try {
+      masterMono.channelCount = 1;
+      masterMono.channelCountMode = 'explicit';
+      masterMono.channelInterpretation = 'speakers';
+    } catch {
+      // Fallback indien oudere browser channelCount-opties negeert
+    }
+    masterMono.gain.setValueAtTime(1.0, ctx.currentTime);
+    masterMono.connect(ctx.destination);
+
+    const scheduleHeartValve = (
+      startOffsetSec: number,
+      durationMs: number,
+      f0Start: number,
+      f0End: number,
+      h2Start: number,
+      h2End: number,
+      fundPeakGain: number,
+      harmPeakGain: number
+    ): void => {
+      const t0 = ctx.currentTime + Math.max(0, startOffsetSec);
+      const bodySec = Math.max(0.028, durationMs / 1000);
+      const attackSec = 0.008;
+      const releaseSec = 0.025;
+      const tAttackEnd = t0 + Math.min(attackSec, bodySec * 0.45);
+      const tBodyEnd = t0 + bodySec;
+      const tReleaseEnd = tBodyEnd + releaseSec;
+
+      // Grondtoon (mono sine pitch-sweep)
+      const oscFund = ctx.createOscillator();
+      const gainFund = ctx.createGain();
+      oscFund.type = 'sine';
+      oscFund.frequency.setValueAtTime(f0Start, t0);
+      oscFund.frequency.exponentialRampToValueAtTime(f0End, tBodyEnd);
+
+      gainFund.gain.setValueAtTime(0.0001, t0);
+      gainFund.gain.linearRampToValueAtTime(Math.max(0.002, fundPeakGain), tAttackEnd);
+      gainFund.gain.exponentialRampToValueAtTime(Math.max(0.001, fundPeakGain * 0.55), tBodyEnd);
+      gainFund.gain.exponentialRampToValueAtTime(0.0001, tReleaseEnd);
+
+      oscFund.connect(gainFund);
+      gainFund.connect(masterMono);
+      oscFund.start(t0);
+      oscFund.stop(tReleaseEnd + 0.008);
+
+      // 2e harmonische (zachte triangle voor warmte op TV én hoorbaarheid boven smartphone roll-off)
+      const oscHarm = ctx.createOscillator();
+      const gainHarm = ctx.createGain();
+      oscHarm.type = 'triangle';
+      oscHarm.frequency.setValueAtTime(h2Start, t0);
+      oscHarm.frequency.exponentialRampToValueAtTime(h2End, tBodyEnd);
+
+      gainHarm.gain.setValueAtTime(0.0001, t0);
+      gainHarm.gain.linearRampToValueAtTime(Math.max(0.002, harmPeakGain), tAttackEnd);
+      gainHarm.gain.exponentialRampToValueAtTime(Math.max(0.001, harmPeakGain * 0.45), tBodyEnd);
+      gainHarm.gain.exponentialRampToValueAtTime(0.0001, tReleaseEnd);
+
+      oscHarm.connect(gainHarm);
+      gainHarm.connect(masterMono);
+      oscHarm.start(t0);
+      oscHarm.stop(tReleaseEnd + 0.008);
+    };
+
+    const lubFundGain = 0.44 * clamped;
+    const lubHarmGain = 0.22 * clamped;
+
+    // S1 (Lub): 155 Hz -> 85 Hz + triangle 279 Hz -> 153 Hz
+    scheduleHeartValve(0, lubMs, 155, 85, 279, 153, lubFundGain, lubHarmGain);
+
+    // S2 (Dub): na lubMs + gapMs, 190 Hz -> 105 Hz + triangle 342 Hz -> 189 Hz (~0.65x gain)
+    const dubDelaySec = Math.max(0.05, (lubMs + gapMs) / 1000);
+    scheduleHeartValve(
+      dubDelaySec,
+      dubMs,
+      190,
+      105,
+      342,
+      189,
+      lubFundGain * 0.65,
+      lubHarmGain * 0.65
+    );
+  } catch {
+    // Fail silently if Web Audio unavailable
+  }
 }
 
 /** Klinisch tachycardie-alarmsignaal bij bereiken van 148 BPM op de PPG-scan */

@@ -1,5 +1,6 @@
 import {
   playEcgPulseBeep,
+  playHeartbeatLubDub,
   playMedicalError,
   playStressAlarm,
   stopVibration,
@@ -25,7 +26,7 @@ export interface EcgTelemetryUpdate {
 export interface EcgMonitorCallbacks {
   onUpdate: (data: EcgTelemetryUpdate) => void;
   onBeat?: (isAlarm: boolean) => void;
-  onVibrateLog?: (ms: number, ok: boolean, count: number) => void;
+  onVibrateLog?: (label: string, ok: boolean, count: number) => void;
   onComplete: () => void;
 }
 
@@ -34,32 +35,37 @@ export interface ScheduledBeat {
   bpm: number;
 }
 
+export interface XAxisLraBeatSpec {
+  p: number;
+  lub: number;
+  gap: number;
+  dub: number;
+}
+
 export const SCAN_HOLD_DURATION_MS = 14500;
 const START_LOCK_PULSE_MS = 40;
 const BEAT_WINDOW_MIN_MS = 1500;
 const BEAT_WINDOW_MAX_MS = 14300;
-const MIN_PULSE_GAP_MS = 20;
-
-interface SingleIntLubDubSpec {
-  lubMs: number;
-  dubOffsetMs: number;
-  dubMs: number;
-}
+const FINAL_ALARM_VIBRATION_PATTERN: [number, number, number, number, number] = [
+  160, 70, 160, 70, 380,
+];
 
 /**
- * Samsung One UI gekalibreerde single-integer Lub-Dub specificatie per hartslag:
- * - 70–95 BPM:   lub op beatMs -> 75ms,  dub op beatMs + 160 -> 45ms
- * - 96–125 BPM:  lub op beatMs -> 90ms,  dub op beatMs + 150 -> 55ms
- * - 126–148 BPM: lub op beatMs -> 110ms, dub op beatMs + 145 -> 65ms
+ * Exacte Samsung Galaxy X-as LRA timings per slag op basis van genormaliseerde
+ * stressvoortgang p (0 -> 1 over 1.5s .. 14.5s):
+ * - lub: Math.round(65 - 20 * p)  (65 ms -> 45 ms; krachtig zonder te zoemen)
+ * - gap: Math.round(115 - 40 * p) (115 ms -> 75 ms; ruim boven 20–50 ms LRA-nagalmgrens)
+ * - dub: Math.round(45 - 15 * p)  (45 ms -> 30 ms; altijd >= 30 ms tegen LRA-traagheid)
  */
-function getSingleIntLubDubSpec(bpm: number): SingleIntLubDubSpec {
-  if (bpm <= 95) {
-    return { lubMs: 75, dubOffsetMs: 160, dubMs: 45 };
-  }
-  if (bpm <= 125) {
-    return { lubMs: 90, dubOffsetMs: 150, dubMs: 55 };
-  }
-  return { lubMs: 110, dubOffsetMs: 145, dubMs: 65 };
+export function computeXAxisLraLubDub(beatTimeMs: number): XAxisLraBeatSpec {
+  const p = Math.max(
+    0,
+    Math.min(1, (beatTimeMs - BEAT_WINDOW_MIN_MS) / (SCAN_HOLD_DURATION_MS - BEAT_WINDOW_MIN_MS))
+  );
+  const lub = Math.round(65 - 20 * p);
+  const gap = Math.round(115 - 40 * p);
+  const dub = Math.round(45 - 15 * p);
+  return { p, lub, gap, dub };
 }
 
 /**
@@ -130,7 +136,9 @@ export class ClinicalEcgMonitor {
   private pressStartPerfMs = 0;
   private pressElapsedMs = 0;
   private nextBeatIndex = 0;
-  private vibrationTimers: number[] = [];
+  private schedulerTimerId: number | null = null;
+  private scheduledBeatCursor = 0;
+  private alarmScheduled = false;
   private vibrateFireCount = 0;
   private postCompleteBeatPhase = 0;
   private lastFrameTime = 0;
@@ -148,7 +156,7 @@ export class ClinicalEcgMonitor {
     this.callbacks = callbacks;
     this.beatTimestampsMs = buildPpgBeatSchedule();
 
-    console.debug('[MijnGGZ PPG] Single-integer setTimeout beat-tijdlijn berekend:', {
+    console.debug('[MijnGGZ PPG] Drift-gecompenseerde 3-elementen X-as LRA tijdlijn berekend:', {
       beatsCount: this.beatTimestampsMs.length,
       firstBeatMs: this.beatTimestampsMs[0]?.timeMs ?? 0,
       lastBeatMs: this.beatTimestampsMs[this.beatTimestampsMs.length - 1]?.timeMs ?? 0,
@@ -159,85 +167,79 @@ export class ClinicalEcgMonitor {
     return this.active && this.pressing && !this.completed;
   }
 
-  private clearVibrationTimers(): void {
-    for (const timerId of this.vibrationTimers) {
-      window.clearTimeout(timerId);
+  private stopVibrationScheduler(cancelHardware = true): void {
+    if (this.schedulerTimerId !== null) {
+      window.clearTimeout(this.schedulerTimerId);
+      this.schedulerTimerId = null;
     }
-    this.vibrationTimers = [];
+    if (cancelHardware) {
+      stopVibration();
+    }
   }
 
-  private fireSingleIntegerVibrate(durationMs: number): void {
-    const safeMs = Math.max(1, Math.round(durationMs));
-    const ok = vibrateDevice(safeMs);
+  private emitVibration(pattern: number | number[], label: string): void {
+    const ok = vibrateDevice(pattern);
     this.vibrateFireCount += 1;
-    this.callbacks.onVibrateLog?.(safeMs, ok, this.vibrateFireCount);
+    this.callbacks.onVibrateLog?.(label, ok, this.vibrateFireCount);
   }
 
-  private scheduleHeartbeatVibrationTimers(): void {
-    this.clearVibrationTimers();
-
-    // 1. Synchrone bevestigingspuls op 0 ms (binnen pointerdown user-gesture)
-    this.fireSingleIntegerVibrate(START_LOCK_PULSE_MS);
-    let lastScheduledEndMs = START_LOCK_PULSE_MS;
-
-    // 2. Plan alle hartslagen (1500 ms – 14300 ms) als losse single-integer setTimeout-pulsen
-    const beats = this.beatTimestampsMs;
-    for (let i = 0; i < beats.length; i++) {
-      const beat = beats[i]!;
-      const beatMs = beat.timeMs;
-      if (beatMs < BEAT_WINDOW_MIN_MS || beatMs > BEAT_WINDOW_MAX_MS) {
-        continue;
-      }
-
-      const nextBeatOrAlarmMs =
-        i + 1 < beats.length && beats[i + 1]!.timeMs <= BEAT_WINDOW_MAX_MS
-          ? beats[i + 1]!.timeMs
-          : SCAN_HOLD_DURATION_MS;
-
-      const { lubMs, dubOffsetMs, dubMs } = getSingleIntLubDubSpec(beat.bpm);
-
-      // Plan LUB alleen als er geen overlap is met vorige puls of eindalarm
-      if (
-        beatMs >= lastScheduledEndMs + MIN_PULSE_GAP_MS &&
-        beatMs + lubMs + MIN_PULSE_GAP_MS <= SCAN_HOLD_DURATION_MS
-      ) {
-        const lubTimer = window.setTimeout(() => {
-          if (!this.active || !this.pressing || this.completed) return;
-          this.fireSingleIntegerVibrate(lubMs);
-        }, beatMs);
-        this.vibrationTimers.push(lubTimer);
-        lastScheduledEndMs = beatMs + lubMs;
-
-        // Plan DUB alleen als de volgende hartslag (of het 14500ms eindalarm) niet te dichtbij zit
-        const dubStartMs = beatMs + dubOffsetMs;
-        const dubEndMs = dubStartMs + dubMs;
-        if (
-          dubStartMs >= lastScheduledEndMs + MIN_PULSE_GAP_MS &&
-          dubEndMs + MIN_PULSE_GAP_MS <= nextBeatOrAlarmMs
-        ) {
-          const dubTimer = window.setTimeout(() => {
-            if (!this.active || !this.pressing || this.completed) return;
-            this.fireSingleIntegerVibrate(dubMs);
-          }, dubStartMs);
-          this.vibrationTimers.push(dubTimer);
-          lastScheduledEndMs = dubEndMs;
-        }
-      }
+  /**
+   * Drift-gecompenseerde per-slag scheduler op basis van `performance.now()`:
+   * plant telkens exact de eerstvolgende R-piek (`startPerfMs + beatMs - performance.now()`)
+   * en verstuurt uitsluitend 3-elementen patronen `[lub, gap, dub]` (ruim onder W3C 10-cap & Blink 99-cap).
+   */
+  private scheduleNextDriftCompensatedEvent(): void {
+    if (!this.active) return;
+    if (typeof document !== 'undefined' && document.hidden) {
+      this.stopVibrationScheduler(true);
+      return;
     }
 
-    // 3. Eindalarm op 14500 ms: 3 losse single-integer pulsen (14500: 180, 14760: 180, 15020: 400)
-    const alarmPulses: Array<{ delayMs: number; durationMs: number }> = [
-      { delayMs: 14500, durationMs: 180 },
-      { delayMs: 14760, durationMs: 180 },
-      { delayMs: 15020, durationMs: 400 },
-    ];
+    while (
+      this.scheduledBeatCursor < this.beatTimestampsMs.length &&
+      (this.beatTimestampsMs[this.scheduledBeatCursor]!.timeMs < BEAT_WINDOW_MIN_MS ||
+        this.beatTimestampsMs[this.scheduledBeatCursor]!.timeMs > BEAT_WINDOW_MAX_MS)
+    ) {
+      this.scheduledBeatCursor += 1;
+    }
 
-    for (const alarm of alarmPulses) {
-      const alarmTimer = window.setTimeout(() => {
-        if (!this.active) return;
-        this.fireSingleIntegerVibrate(alarm.durationMs);
-      }, alarm.delayMs);
-      this.vibrationTimers.push(alarmTimer);
+    if (this.scheduledBeatCursor < this.beatTimestampsMs.length) {
+      const beat = this.beatTimestampsMs[this.scheduledBeatCursor]!;
+      const delayMs = Math.max(0, this.pressStartPerfMs + beat.timeMs - performance.now());
+
+      this.schedulerTimerId = window.setTimeout(() => {
+        this.schedulerTimerId = null;
+        if (
+          !this.active ||
+          !this.pressing ||
+          this.completed ||
+          (typeof document !== 'undefined' && document.hidden)
+        ) {
+          return;
+        }
+
+        const { lub, gap, dub } = computeXAxisLraLubDub(beat.timeMs);
+        this.emitVibration([lub, gap, dub], `[${lub},${gap},${dub}]`);
+        this.scheduledBeatCursor += 1;
+        this.scheduleNextDriftCompensatedEvent();
+      }, delayMs);
+      return;
+    }
+
+    if (!this.alarmScheduled) {
+      this.alarmScheduled = true;
+      const alarmDelayMs = Math.max(
+        0,
+        this.pressStartPerfMs + SCAN_HOLD_DURATION_MS - performance.now()
+      );
+
+      this.schedulerTimerId = window.setTimeout(() => {
+        this.schedulerTimerId = null;
+        if (!this.active || (typeof document !== 'undefined' && document.hidden)) {
+          return;
+        }
+        this.emitVibration(FINAL_ALARM_VIBRATION_PATTERN, '[160,70,160,70,380]');
+      }, alarmDelayMs);
     }
   }
 
@@ -248,6 +250,8 @@ export class ClinicalEcgMonitor {
     this.completed = false;
     this.pressElapsedMs = 0;
     this.nextBeatIndex = 0;
+    this.scheduledBeatCursor = 0;
+    this.alarmScheduled = false;
     this.vibrateFireCount = 0;
     this.currentBpm = 72;
     this.currentGsr = 2.4;
@@ -278,8 +282,7 @@ export class ClinicalEcgMonitor {
   public stop(): void {
     this.active = false;
     this.pressing = false;
-    this.clearVibrationTimers();
-    stopVibration();
+    this.stopVibrationScheduler(true);
     if (this.rafId !== null) {
       cancelAnimationFrame(this.rafId);
       this.rafId = null;
@@ -288,15 +291,20 @@ export class ClinicalEcgMonitor {
 
   /**
    * Wordt direct synchroon vanuit `pointerdown` op de vingerafdruksensor aangeroepen.
-   * Vuurt op 0 ms synchroon navigator.vibrate(40) af en plant alle losse single-integer setTimeout-pulsen.
+   * Vuurt op 0 ms één korte sensor-lock puls (40 ms) af en start de drift-gecompenseerde [lub, gap, dub] scheduler.
    */
   public handlePressStart(): void {
     if (!this.active || this.completed || this.pressing) return;
+    this.stopVibrationScheduler(false);
     this.pressing = true;
     this.pressStartPerfMs = performance.now();
     this.pressElapsedMs = 0;
     this.nextBeatIndex = 0;
-    this.scheduleHeartbeatVibrationTimers();
+    this.scheduledBeatCursor = 0;
+    this.alarmScheduled = false;
+
+    this.emitVibration(START_LOCK_PULSE_MS, `${START_LOCK_PULSE_MS}ms`);
+    this.scheduleNextDriftCompensatedEvent();
   }
 
   public handlePressEnd(): void {
@@ -304,8 +312,9 @@ export class ClinicalEcgMonitor {
     this.pressing = false;
     this.pressElapsedMs = 0;
     this.nextBeatIndex = 0;
-    this.clearVibrationTimers();
-    stopVibration();
+    this.scheduledBeatCursor = 0;
+    this.alarmScheduled = false;
+    this.stopVibrationScheduler(true);
     playMedicalError();
 
     this.callbacks.onUpdate({
@@ -426,7 +435,7 @@ export class ClinicalEcgMonitor {
         statusTone = 'alarm';
       }
 
-      // Vuur uitsluitend ICU-biep en visuele pulsgolf in rAF (alle vibraties draaien via losse setTimeout single-integers)
+      // Vuur op elke R-piek synchroon de mono Web Audio Lub-Dub bass + subtiele ICU-biep + visuele pulsgolf
       while (
         this.nextBeatIndex < this.beatTimestampsMs.length &&
         this.pressElapsedMs >= this.beatTimestampsMs[this.nextBeatIndex]!.timeMs
@@ -434,6 +443,9 @@ export class ClinicalEcgMonitor {
         const beat = this.beatTimestampsMs[this.nextBeatIndex]!;
         this.nextBeatIndex += 1;
 
+        const { p, lub, gap, dub } = computeXAxisLraLubDub(beat.timeMs);
+        const audioIntensity = 0.75 + 0.35 * p;
+        playHeartbeatLubDub(lub, gap, dub, audioIntensity);
         playEcgPulseBeep(beat.bpm);
         this.callbacks.onBeat?.(beat.timeMs >= 11500);
       }
