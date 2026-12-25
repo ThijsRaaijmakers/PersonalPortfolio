@@ -301,10 +301,30 @@ import '../styles/global.css';
       let localVoteR2: VoteOptionId | null = null;
       let localSignedAt: string | null = null;
 
+      const preloadedParticipantAvatars: HTMLImageElement[] = [];
+      const preloadedParticipantAvatarUrls = new Set<string>();
+
+      function preloadParticipantAvatar(url?: string): void {
+        if (!url || preloadedParticipantAvatarUrls.has(url)) return;
+        preloadedParticipantAvatarUrls.add(url);
+        try {
+          const img = new Image();
+          img.decoding = 'async';
+          img.src = url;
+          preloadedParticipantAvatars.push(img);
+          if (typeof img.decode === 'function') {
+            img.decode().catch(() => {});
+          }
+        } catch {
+          // Ignore preload errors
+        }
+      }
+
       function loadSessionState(): void {
         try {
           const rawProf = sessionStorage.getItem(STORAGE_PROFILE_KEY);
           if (rawProf) activeProfile = JSON.parse(rawProf);
+          preloadParticipantAvatar(activeProfile?.avatarUrl);
           localVoteR1 = (sessionStorage.getItem(STORAGE_VOTE_R1_KEY) as VoteOptionId) || null;
           localVoteR2 = (sessionStorage.getItem(STORAGE_VOTE_R2_KEY) as VoteOptionId) || null;
           localSignedAt = sessionStorage.getItem(STORAGE_SIGNED_KEY) || null;
@@ -315,6 +335,7 @@ import '../styles/global.css';
 
       function saveSessionProfile(prof: MdoMemberProfile | null): void {
         activeProfile = prof;
+        preloadParticipantAvatar(prof?.avatarUrl);
         try {
           if (prof) {
             sessionStorage.setItem(STORAGE_PROFILE_KEY, JSON.stringify(prof));

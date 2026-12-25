@@ -118,6 +118,12 @@ export function playScanConfirm(): void {
   scheduleTone(1567.98, 0.17, 0.19, 'sine', 0.14);
 }
 
+/** Plechtige, kalme 2-toons klinische akkoord-chime bij unaniem MDO-besluit (Stap 5) */
+export function playUnanimousChime(): void {
+  scheduleTone(587.33, 0.0, 0.24, 'sine', 0.12);
+  scheduleTone(880.0, 0.18, 0.42, 'sine', 0.14);
+}
+
 /** Droge medische fout-/weigeringstoon (glimlach, onbevoegde of kruidenpotjes) */
 export function playMedicalError(): void {
   scheduleTone(330.0, 0.0, 0.12, 'triangle', 0.16);

@@ -44,6 +44,20 @@ import '../styles/global.css';
         -webkit-user-select: none;
         touch-action: manipulation;
       }
+
+      @keyframes regieReadyPulse {
+        0%,
+        100% {
+          box-shadow: 0 0 0 0 rgba(16, 185, 129, 0.5), 0 0 14px rgba(16, 185, 129, 0.35);
+        }
+        50% {
+          box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.2), 0 0 22px rgba(16, 185, 129, 0.55);
+        }
+      }
+
+      .regie-ready-pulse {
+        animation: regieReadyPulse 1.6s ease-in-out infinite;
+      }
     </style>
   </head>
 
@@ -232,12 +246,13 @@ import '../styles/global.css';
             </button>
 
             <button
+              id="regie-complete-mdo-btn"
               type="button"
               data-phase-btn="completed"
-              class="regie-phase-btn regie-btn w-full py-2.5 px-3 rounded-[4px] bg-[#00666F]/30 hover:bg-[#00666F]/45 border border-[#00666F] text-left font-mono text-[12.5px] font-bold text-teal-200 flex items-center justify-between"
+              class="regie-phase-btn regie-btn w-full py-2.5 px-3 rounded-[4px] bg-[#00666F]/30 hover:bg-[#00666F]/45 border border-[#00666F] text-left font-mono text-[12.5px] font-bold text-teal-200 flex items-center justify-between transition-all"
             >
               <span>6. Rond MDO af → Anouk (Stap 6)</span>
-              <span class="text-[10px] text-teal-300">Volgende</span>
+              <span id="regie-complete-mdo-badge" class="text-[10px] text-teal-300 shrink-0">Volgende</span>
             </button>
           </div>
         </section>
@@ -465,6 +480,9 @@ import '../styles/global.css';
         }
 
         const ordered = getOrderedParticipants(sessionSnap.participants);
+        const signedCount = ordered.filter((m) => Boolean(sessionSnap.signatures[m.memberId])).length;
+        const allSignedReady =
+          sessionSnap.mdoPhase === 'signing' && ordered.length > 0 && signedCount === ordered.length;
         if (countEl) {
           countEl.textContent = `${ordered.length} aangemeld`;
         }
@@ -511,6 +529,25 @@ import '../styles/global.css';
           btn.classList.toggle('ring-2', isActive);
           btn.classList.toggle('ring-teal-400', isActive);
         });
+
+        const completeBtn = document.getElementById('regie-complete-mdo-btn');
+        const completeBadge = document.getElementById('regie-complete-mdo-badge');
+        if (completeBtn && completeBadge) {
+          if (allSignedReady) {
+            completeBtn.className =
+              'regie-phase-btn regie-btn regie-ready-pulse w-full py-2.5 px-3 rounded-[4px] bg-emerald-600/35 hover:bg-emerald-600/50 border-2 border-emerald-400 text-left font-mono text-[12.5px] font-bold text-emerald-100 flex items-center justify-between transition-all';
+            completeBadge.className =
+              'px-1.5 py-0.5 rounded-[3px] bg-emerald-500 text-slate-950 font-mono text-[10px] font-extrabold tracking-tight shrink-0';
+            completeBadge.textContent = `KLAAR (${signedCount}/${ordered.length})`;
+          } else {
+            const isCompletedActive = sessionSnap.mdoPhase === 'completed';
+            completeBtn.className = `regie-phase-btn regie-btn w-full py-2.5 px-3 rounded-[4px] bg-[#00666F]/30 hover:bg-[#00666F]/45 border border-[#00666F] text-left font-mono text-[12.5px] font-bold text-teal-200 flex items-center justify-between transition-all${
+              isCompletedActive ? ' ring-2 ring-teal-400' : ''
+            }`;
+            completeBadge.className = 'text-[10px] text-teal-300 shrink-0';
+            completeBadge.textContent = 'Volgende';
+          }
+        }
       }
 
       function unlockDashboard(): void {

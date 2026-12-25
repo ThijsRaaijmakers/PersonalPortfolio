@@ -249,6 +249,37 @@ import '../styles/global.css';
         animation: mdoSlotReveal 0.34s cubic-bezier(0.16, 1, 0.3, 1) forwards;
       }
 
+      @keyframes unanimousCardGlow {
+        0% {
+          box-shadow: 0 0 0 0 rgba(31, 122, 76, 0.52);
+        }
+        45% {
+          box-shadow: 0 0 0 5px rgba(31, 122, 76, 0.24), 0 0 18px rgba(31, 122, 76, 0.32);
+        }
+        100% {
+          box-shadow: 0 0 0 0 rgba(31, 122, 76, 0);
+        }
+      }
+
+      .mdo-unanimous-glow {
+        animation: unanimousCardGlow 1.15s cubic-bezier(0.16, 1, 0.3, 1) 1 forwards;
+      }
+
+      @keyframes unanimousBannerIn {
+        0% {
+          opacity: 0;
+          transform: scale(0.97);
+        }
+        100% {
+          opacity: 1;
+          transform: scale(1);
+        }
+      }
+
+      .mdo-unanimous-banner {
+        animation: unanimousBannerIn 0.36s cubic-bezier(0.16, 1, 0.3, 1) forwards;
+      }
+
       .qr-svg-wrap svg {
         width: 100%;
         height: 100%;
@@ -1209,7 +1240,7 @@ import '../styles/global.css';
             <!-- Onderste statusbalk -->
             <div
               id="mdo-signing-footer"
-              class="ggz-surface shrink-0 h-[34px] px-3 flex items-center justify-between font-mono text-[11.5px] text-slate-600"
+              class="ggz-surface shrink-0 min-h-[34px] px-3 py-1.5 flex items-center justify-between font-mono text-[11.5px] text-slate-600"
             >
               <span id="mdo-signing-status-text">Wachtend op ondertekening...</span>
               <span id="mdo-signing-count" class="font-bold text-[#00666F]">0 / 0 getekend</span>
@@ -1612,6 +1643,7 @@ import '../styles/global.css';
         playParticipantJoinBeep,
         playScanConfirm,
         playStartChime,
+        playUnanimousChime,
         stopVibration,
         vibrateDevice,
       } from '../lib/thomas/audioSynth';
@@ -1672,8 +1704,46 @@ import '../styles/global.css';
       // 0. LIVE GGZ-MELDKAMER OVERLAY & REALTIME BRIDGE
       // =========================================================
       let meldkamerHideTimer: number | null = null;
-      let mdoFinishTimer: number | null = null;
+      let unanimousRevealTimer: number | null = null;
+      let unanimousRevealed = false;
       let mdoClient: MdoRealtimeClient | null = null;
+
+      const preloadedMdoImages: HTMLImageElement[] = [];
+      const preloadedMdoImageUrls = new Set<string>();
+
+      function preloadMdoDoctorImage(url?: string): void {
+        if (!url || preloadedMdoImageUrls.has(url)) return;
+        preloadedMdoImageUrls.add(url);
+        try {
+          const img = new Image();
+          img.decoding = 'async';
+          img.src = url;
+          preloadedMdoImages.push(img);
+          if (typeof img.decode === 'function') {
+            img.decode().catch(() => {});
+          }
+        } catch {
+          // Ignore preload errors
+        }
+      }
+
+      function preloadCoreMdoDoctorImages(): void {
+        for (const member of CORE_MDO_MEMBERS) {
+          preloadMdoDoctorImage(member.avatarUrl);
+        }
+      }
+
+      function clearUnanimousRevealTimer(): void {
+        if (unanimousRevealTimer !== null) {
+          clearTimeout(unanimousRevealTimer);
+          unanimousRevealTimer = null;
+        }
+      }
+
+      function resetUnanimousRevealState(): void {
+        clearUnanimousRevealTimer();
+        unanimousRevealed = false;
+      }
 
       function showMeldkamerNotification(payload: RegieAlertPayload): void {
         const overlay = document.getElementById('meldkamer-overlay');
@@ -1763,6 +1833,8 @@ import '../styles/global.css';
                 },
               });
 
+              preloadMdoDoctorImage(profile.avatarUrl);
+
               if (isNew && s.currentStep === 5) {
                 playParticipantJoinBeep();
               }
@@ -1770,6 +1842,7 @@ import '../styles/global.css';
                 renderStep5MdoUi({
                   justJoinedMemberId: isNew ? profile.memberId : undefined,
                 });
+                checkUnanimousSigningComplete();
               }
               broadcastHostSync();
             },
@@ -1852,10 +1925,7 @@ import '../styles/global.css';
               } else if (action === 'prev') {
                 prevStep();
               } else if (action === 'reset_mdo') {
-                if (mdoFinishTimer !== null) {
-                  clearTimeout(mdoFinishTimer);
-                  mdoFinishTimer = null;
-                }
+                resetUnanimousRevealState();
                 const targetPhase: MdoPhase = getState().currentStep === 5 ? 'lobby' : 'idle';
                 resetMdoDataOnly(targetPhase);
                 if (getState().currentStep === 5) {
@@ -1878,20 +1948,17 @@ import '../styles/global.css';
       }
 
       function handlePhaseTransitionFromRegie(phase: MdoPhase): void {
-        if (mdoFinishTimer !== null) {
-          clearTimeout(mdoFinishTimer);
-          mdoFinishTimer = null;
+        if (phase === 'completed') {
+          resetUnanimousRevealState();
+          updateState({ mdoPhase: 'completed' });
+          playClinicalTick();
+          broadcastHostSync();
+          goToStep(6);
+          return;
         }
 
-        if (phase === 'completed') {
-          updateState({ mdoPhase: 'completed' });
-          broadcastHostSync();
-          if (getState().currentStep === 5) {
-            triggerMdoCompletionBannerAndAdvance();
-          } else {
-            goToStep(6);
-          }
-          return;
+        if (phase !== 'signing' || getState().mdoPhase !== 'signing') {
+          resetUnanimousRevealState();
         }
 
         // Als Thomas nog niet op Stap 5 stond maar Regie start een MDO-fase, schakel naar Stap 5
@@ -1908,37 +1975,75 @@ import '../styles/global.css';
           playClinicalTick();
         }
         renderStep5MdoUi();
+        if (phase === 'signing') {
+          checkUnanimousSigningComplete();
+        }
         broadcastHostSync();
+      }
+
+      function renderDefaultSigningFooter(joinedCount: number, signedCount: number): void {
+        const footer = document.getElementById('mdo-signing-footer');
+        if (!footer) return;
+        footer.className =
+          'ggz-surface shrink-0 min-h-[34px] px-3 py-1.5 flex items-center justify-between font-mono text-[11.5px] text-slate-600';
+        const statusText =
+          joinedCount === 0
+            ? 'Wachtend op commissieleden...'
+            : 'BIG-ondertekening in uitvoering...';
+        footer.innerHTML = `<span id="mdo-signing-status-text">${statusText}</span><span id="mdo-signing-count" class="font-bold text-[#00666F]">${signedCount} / ${joinedCount} getekend</span>`;
+      }
+
+      function renderUnanimousFooterBanner(animate: boolean): void {
+        const footer = document.getElementById('mdo-signing-footer');
+        if (!footer) return;
+        footer.className = `rounded-[4px] shrink-0 px-3 py-2 bg-[#1F7A4C] text-white border border-[#14532D] shadow-sm flex flex-col gap-0.5${
+          animate ? ' mdo-unanimous-banner' : ''
+        }`;
+        footer.innerHTML = `<div class="font-mono text-[10.5px] font-bold tracking-tight leading-snug text-white">✓ UNANIEM BESLUIT VASTGESTELD • NOODINTERVENTIE GOEDGEKEURD</div><div class="text-[10.5px] text-emerald-100 leading-snug">Wacht op overdracht naar partner (Mevr. A. Raaijmakers)...</div>`;
       }
 
       function checkUnanimousSigningComplete(): void {
         const s = getState();
-        if (s.currentStep !== 5 || s.mdoPhase !== 'signing') return;
+        if (s.currentStep !== 5 || s.mdoPhase !== 'signing') {
+          clearUnanimousRevealTimer();
+          return;
+        }
 
         const ordered = getOrderedParticipants(s.mdoParticipants);
         const allSigned =
           ordered.length > 0 && ordered.every((m) => Boolean(s.mdoSignatures[m.memberId]));
 
-        if (allSigned && mdoFinishTimer === null) {
-          updateState({ mdoPhase: 'completed' });
-          broadcastHostSync();
-          triggerMdoCompletionBannerAndAdvance();
+        if (!allSigned) {
+          clearUnanimousRevealTimer();
+          return;
         }
-      }
 
-      function triggerMdoCompletionBannerAndAdvance(): void {
-        const footer = document.getElementById('mdo-signing-footer');
-        const statusTxt = document.getElementById('mdo-signing-status-text');
-        if (footer && statusTxt) {
-          footer.className =
-            'rounded-[4px] shrink-0 h-[34px] px-3 flex items-center justify-between font-mono text-[11.5px] bg-[#1F7A4C] text-white font-bold';
-          statusTxt.textContent = '✓ UNANIEM BESLUIT VASTGESTELD';
-        }
-        playScanConfirm();
-        mdoFinishTimer = window.setTimeout(() => {
-          mdoFinishTimer = null;
-          goToStep(6);
-        }, 1500);
+        if (unanimousRevealed || unanimousRevealTimer !== null) return;
+
+        unanimousRevealTimer = window.setTimeout(() => {
+          unanimousRevealTimer = null;
+          const latest = getState();
+          if (latest.currentStep !== 5 || latest.mdoPhase !== 'signing') return;
+          const latestOrdered = getOrderedParticipants(latest.mdoParticipants);
+          const stillAllSigned =
+            latestOrdered.length > 0 &&
+            latestOrdered.every((m) => Boolean(latest.mdoSignatures[m.memberId]));
+          if (!stillAllSigned || unanimousRevealed) return;
+
+          unanimousRevealed = true;
+          playUnanimousChime();
+          vibrateDevice([40, 60, 80]);
+
+          document
+            .querySelectorAll<HTMLElement>('#mdo-signing-grid [data-mdo-signed-card="1"]')
+            .forEach((card) => {
+              card.classList.remove('mdo-unanimous-glow');
+              void card.offsetWidth;
+              card.classList.add('mdo-unanimous-glow');
+            });
+
+          renderUnanimousFooterBanner(true);
+        }, 900);
       }
 
       // =========================================================
@@ -2120,10 +2225,7 @@ import '../styles/global.css';
         cancelStep2DriftTimers();
         clearDebugVibeTimers();
         activeThumbPointerId = null;
-        if (mdoFinishTimer !== null) {
-          clearTimeout(mdoFinishTimer);
-          mdoFinishTimer = null;
-        }
+        resetUnanimousRevealState();
         faceScanner?.stop();
         ecgMonitor?.stop();
         speechVerifier?.stop();
@@ -3044,6 +3146,7 @@ import '../styles/global.css';
         if (s.mdoPhase === 'idle' || s.mdoPhase === 'completed') {
           updateState({ mdoPhase: 'lobby' });
         }
+        preloadCoreMdoDoctorImages();
         ensureMdoQrGenerated();
         renderStep5MdoUi();
       }
@@ -3244,9 +3347,6 @@ import '../styles/global.css';
       ): void {
         const s = getState();
         const gridEl = document.getElementById('mdo-signing-grid');
-        const footer = document.getElementById('mdo-signing-footer');
-        const statusTxt = document.getElementById('mdo-signing-status-text');
-        const countEl = document.getElementById('mdo-signing-count');
         if (!gridEl) return;
 
         const joinedList = getOrderedParticipants(s.mdoParticipants);
@@ -3269,7 +3369,7 @@ import '../styles/global.css';
               const revealClass = justJoinedMemberId === member.memberId ? 'mdo-slot-reveal' : '';
 
               if (isSigned) {
-                return `<div class="ggz-surface border-2 border-[#1F7A4C] bg-[#F2FBF6] p-1.5 flex flex-col justify-between ${revealClass}">
+                return `<div data-mdo-signed-card="1" class="ggz-surface border-2 border-[#1F7A4C] bg-[#F2FBF6] p-1.5 flex flex-col justify-between ${revealClass}">
                   <div class="relative w-full aspect-square rounded-[3px] overflow-hidden bg-slate-100 border border-[#1F7A4C]/40">
                     <img
                       src="${escapeHtml(photoSrc)}"
@@ -3310,20 +3410,10 @@ import '../styles/global.css';
             .join('');
         }
 
-        if (s.mdoPhase !== 'completed') {
-          if (footer) {
-            footer.className =
-              'ggz-surface shrink-0 h-[34px] px-3 flex items-center justify-between font-mono text-[11.5px] text-slate-600';
-          }
-          if (statusTxt) {
-            statusTxt.textContent =
-              joinedList.length === 0
-                ? 'Wachtend op commissieleden...'
-                : 'BIG-ondertekening in uitvoering...';
-          }
-        }
-        if (countEl) {
-          countEl.textContent = `${signedCount} / ${joinedList.length} getekend`;
+        if (unanimousRevealed) {
+          renderUnanimousFooterBanner(false);
+        } else {
+          renderDefaultSigningFooter(joinedList.length, signedCount);
         }
       }
 
@@ -3527,6 +3617,7 @@ import '../styles/global.css';
           ) as HTMLButtonElement | null;
           if (checkbox) checkbox.checked = false;
           if (startBtn) startBtn.disabled = true;
+          resetUnanimousRevealState();
           resetState();
           broadcastHostSync();
         });
@@ -3569,6 +3660,7 @@ import '../styles/global.css';
         }
       });
 
+      preloadCoreMdoDoctorImages();
       initRealtimeHost();
       initStep0();
       initStep1Handlers();
