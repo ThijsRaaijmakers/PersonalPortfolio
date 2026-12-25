@@ -1088,7 +1088,7 @@ import '../styles/global.css';
         <!-- ========================================================= -->
         <!-- STAP 5: MULTIDISCIPLINAIR OVERLEG (MDO) — ZERO SCROLL     -->
         <!-- ========================================================= -->
-        <section id="step-5" class="hidden flex flex-col justify-start gap-2">
+        <section id="step-5" class="hidden flex-1 min-h-0 flex flex-col justify-start gap-2">
           <!-- 5.1 SUBFASE LOBBY: QR-CODE + ANONIEME BEHANDELTEAM-SLOTS -->
           <div id="mdo-view-lobby" class="flex flex-col justify-start gap-2">
             <div class="ggz-surface p-3 space-y-2">
@@ -1193,8 +1193,8 @@ import '../styles/global.css';
           </div>
 
           <!-- 5.3 SUBFASE SIGNING: DYNAMISCHE 2x2 DOKTERSFOTO-VRIJGAVE -->
-          <div id="mdo-view-signing" class="hidden flex flex-col justify-start gap-2">
-            <div class="ggz-surface px-3 py-2">
+          <div id="mdo-view-signing" class="hidden flex-1 min-h-0 flex flex-col justify-start gap-1.5">
+            <div class="ggz-surface shrink-0 px-3 py-1.5">
               <div class="text-[12px] font-mono font-bold uppercase tracking-wide text-[#00666F]">
                 UNANIEME VRIJGAVE NOODMEDICATIE
               </div>
@@ -1204,12 +1204,12 @@ import '../styles/global.css';
             </div>
 
             <!-- Dynamisch 2x2 Grid op volgorde van aanmelding -->
-            <div id="mdo-signing-grid" class="grid grid-cols-2 gap-2 max-h-[372px] overflow-y-auto pr-0.5"></div>
+            <div id="mdo-signing-grid" class="grid grid-cols-2 gap-2 min-h-0 overflow-y-auto pr-0.5"></div>
 
             <!-- Onderste statusbalk -->
             <div
               id="mdo-signing-footer"
-              class="ggz-surface h-[34px] px-3 flex items-center justify-between font-mono text-[11.5px] text-slate-600"
+              class="ggz-surface shrink-0 h-[34px] px-3 flex items-center justify-between font-mono text-[11.5px] text-slate-600"
             >
               <span id="mdo-signing-status-text">Wachtend op ondertekening...</span>
               <span id="mdo-signing-count" class="font-bold text-[#00666F]">0 / 0 getekend</span>
@@ -1931,7 +1931,7 @@ import '../styles/global.css';
         const statusTxt = document.getElementById('mdo-signing-status-text');
         if (footer && statusTxt) {
           footer.className =
-            'rounded-[4px] h-[34px] px-3 flex items-center justify-between font-mono text-[11.5px] bg-[#1F7A4C] text-white font-bold';
+            'rounded-[4px] shrink-0 h-[34px] px-3 flex items-center justify-between font-mono text-[11.5px] bg-[#1F7A4C] text-white font-bold';
           statusTxt.textContent = '✓ UNANIEM BESLUIT VASTGESTELD';
         }
         playScanConfirm();
@@ -3257,7 +3257,6 @@ import '../styles/global.css';
             Nog geen behandelaren aangemeld op <span class="font-mono font-semibold text-[#00666F]">/mdo</span> — meld eerst aan om digitaal te ondertekenen.
           </div>`;
         } else {
-          const imgHeightCls = joinedList.length > 4 ? 'h-[86px]' : 'h-[100px]';
           gridEl.innerHTML = joinedList
             .map((member) => {
               const isSigned = Boolean(s.mdoSignatures[member.memberId]);
@@ -3270,41 +3269,41 @@ import '../styles/global.css';
               const revealClass = justJoinedMemberId === member.memberId ? 'mdo-slot-reveal' : '';
 
               if (isSigned) {
-                return `<div class="ggz-surface border-2 border-[#1F7A4C] bg-[#F2FBF6] p-2 flex flex-col justify-between ${revealClass}">
-                  <div class="relative w-full ${imgHeightCls} rounded-[3px] overflow-hidden bg-slate-100 border border-[#1F7A4C]/40">
+                return `<div class="ggz-surface border-2 border-[#1F7A4C] bg-[#F2FBF6] p-1.5 flex flex-col justify-between ${revealClass}">
+                  <div class="relative w-full aspect-square rounded-[3px] overflow-hidden bg-slate-100 border border-[#1F7A4C]/40">
                     <img
                       src="${escapeHtml(photoSrc)}"
                       alt="${escapeHtml(member.fullName)}"
                       onerror="this.onerror=null;this.src='${activeFallback}';"
-                      class="w-full h-full object-cover object-top ${popClass}"
+                      class="w-full h-full object-cover object-center ${popClass}"
                     />
-                    <div class="rx-stamp absolute bottom-1.5 right-1 bg-white/95 border border-[#1F7A4C] text-[#1F7A4C] font-mono text-[8.5px] font-bold px-1.5 py-0.5 shadow-2xs">
+                    <div class="rx-stamp absolute top-1.5 right-1.5 bg-white/95 border border-[#1F7A4C] text-[#1F7A4C] font-mono text-[9px] leading-none font-bold px-1.5 py-0.5 shadow-2xs">
                       AKKOORD • BIG
                     </div>
                   </div>
-                  <div class="pt-1.5">
-                    <div class="text-[11.5px] font-bold text-[#102A43] truncate">${escapeHtml(member.fullName)}</div>
-                    <div class="text-[9.5px] text-slate-600 leading-tight line-clamp-2">${escapeHtml(member.title)}</div>
-                    <div class="font-mono text-[9px] text-[#1F7A4C] font-semibold mt-0.5">${escapeHtml(member.bigCode)}</div>
+                  <div class="pt-1">
+                    <div class="text-[11px] font-bold text-[#102A43] leading-tight truncate">${escapeHtml(member.fullName)}</div>
+                    <div class="text-[9px] text-slate-600 leading-tight line-clamp-2">${escapeHtml(member.title)}</div>
+                    <div class="font-mono text-[8.5px] leading-none text-[#1F7A4C] font-semibold mt-0.5 truncate">${escapeHtml(member.bigCode)}</div>
                   </div>
                 </div>`;
               }
 
-              return `<div class="ggz-surface p-2 flex flex-col justify-between ${revealClass}">
-                <div class="relative w-full ${imgHeightCls} rounded-[3px] overflow-hidden bg-slate-100 border border-[#D9E2EC]">
+              return `<div class="ggz-surface p-1.5 flex flex-col justify-between ${revealClass}">
+                <div class="relative w-full aspect-square rounded-[3px] overflow-hidden bg-slate-100 border border-[#D9E2EC]">
                   <img
                     src="${mutedFallback}"
                     alt="Wacht op ${escapeHtml(member.shortName)}"
-                    class="w-full h-full object-cover opacity-75"
+                    class="w-full h-full object-cover object-center opacity-75"
                   />
                   <div class="absolute bottom-1.5 left-1 right-1 bg-amber-50/95 border border-[#B45309]/50 text-[#92400E] font-mono text-[8.5px] font-bold text-center py-0.5 animate-pulse">
                     WACHT OP HANDTEKENING
                   </div>
                 </div>
-                <div class="pt-1.5">
-                  <div class="text-[11.5px] font-bold text-[#102A43] truncate">${escapeHtml(member.fullName)}</div>
-                  <div class="text-[9.5px] text-slate-500 leading-tight line-clamp-2">${escapeHtml(member.title)}</div>
-                  <div class="font-mono text-[9px] text-slate-400 mt-0.5">${escapeHtml(member.bigCode)}</div>
+                <div class="pt-1">
+                  <div class="text-[11px] font-bold text-[#102A43] leading-tight truncate">${escapeHtml(member.fullName)}</div>
+                  <div class="text-[9px] text-slate-500 leading-tight line-clamp-2">${escapeHtml(member.title)}</div>
+                  <div class="font-mono text-[8.5px] leading-none text-slate-400 mt-0.5 truncate">${escapeHtml(member.bigCode)}</div>
                 </div>
               </div>`;
             })
@@ -3314,7 +3313,7 @@ import '../styles/global.css';
         if (s.mdoPhase !== 'completed') {
           if (footer) {
             footer.className =
-              'ggz-surface h-[34px] px-3 flex items-center justify-between font-mono text-[11.5px] text-slate-600';
+              'ggz-surface shrink-0 h-[34px] px-3 flex items-center justify-between font-mono text-[11.5px] text-slate-600';
           }
           if (statusTxt) {
             statusTxt.textContent =
