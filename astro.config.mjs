@@ -15,7 +15,8 @@ export default defineConfig({
         return (
           !p.startsWith('/thomas') &&
           !p.startsWith('/mdo') &&
-          !p.startsWith('/thomas-regie')
+          !p.startsWith('/thomas-regie') &&
+          !p.startsWith('/review')
         );
       }
     })

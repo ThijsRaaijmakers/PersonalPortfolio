@@ -3,6 +3,7 @@ Allow: /
 Disallow: /thomas
 Disallow: /mdo
 Disallow: /thomas-regie
+Disallow: /review/
 Disallow: /assets/mdo/
 Disallow: /models/
 
